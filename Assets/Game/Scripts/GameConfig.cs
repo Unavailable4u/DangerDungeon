@@ -1,0 +1,31 @@
+// All tuning numbers live here. Change a value, press Play, feel the difference.
+public static class GameConfig
+{
+    // Run
+    public const float RunSpeed = 8f;
+    public const float GroundAcceleration = 90f;
+    public const float AirAcceleration = 60f;
+
+    // Jump
+    public const float GravityScale = 4.5f;
+    public const float FallGravityMultiplier = 1.5f;
+    public const float MaxFallSpeed = 22f;
+    public const float JumpHeight = 3f;
+    public const float JumpCutMultiplier = 0.5f;   // releasing jump early = shorter jump
+    public const float CoyoteTime = 0.1f;          // can still jump just after leaving a ledge
+    public const float JumpBufferTime = 0.12f;     // a slightly early press still counts
+
+    // Dash: slide on the ground, blink in the air
+    public const float DashCooldown = 0.45f;
+    public const float SlideSpeed = 13f;
+    public const float SlideDuration = 0.35f;
+    public const float BlinkDistance = 4f;
+
+    // Body size in world units
+    public const float BodyWidth = 0.8f;
+    public const float StandHeight = 1.6f;
+    public const float SlideHeight = 0.8f;
+
+    public const float FallResetY = -7f;
+    public const float CameraSize = 6f;
+}

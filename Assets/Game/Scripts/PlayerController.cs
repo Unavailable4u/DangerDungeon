@@ -1,0 +1,230 @@
+using UnityEngine;
+
+public class PlayerController : MonoBehaviour
+{
+    const int PlayerLayer = 2; // "Ignore Raycast", so our own ground checks skip the player
+
+    static readonly Color Normal = new Color(0.95f, 0.85f, 0.45f);
+    static readonly Color NoBlink = new Color(0.7f, 0.5f, 0.35f);
+
+    Rigidbody2D body;
+    BoxCollider2D box;
+    SpriteRenderer visual;
+    Transform eye;
+
+    PlayerInput2D input;
+    float jumpBufferedUntil = -1f;
+    float coyoteUntil = -1f;
+    float nextDashTime;
+    float slideUntil;
+    bool jumpRising;
+    bool blinkUsed;
+    int facing = 1;
+    Vector2 checkpoint;
+
+    public bool Grounded { get; private set; }
+    public bool Sliding { get; private set; }
+    public bool BlinkReady => !blinkUsed;
+
+    public static PlayerController Create(Transform parent, Vector2 position)
+    {
+        var go = new GameObject("Player") { layer = PlayerLayer };
+        go.transform.SetParent(parent, false);
+        go.transform.position = position;
+        return go.AddComponent<PlayerController>();
+    }
+
+    void Awake()
+    {
+        body = gameObject.AddComponent<Rigidbody2D>();
+        body.freezeRotation = true;
+        body.gravityScale = GameConfig.GravityScale;
+        body.interpolation = RigidbodyInterpolation2D.Interpolate;
+        body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+        body.sleepMode = RigidbodySleepMode2D.NeverSleep;
+
+        box = gameObject.AddComponent<BoxCollider2D>();
+        // No friction, so the player never sticks to walls
+        box.sharedMaterial = new PhysicsMaterial2D("NoFriction") { friction = 0f, bounciness = 0f };
+
+        visual = Shapes.Rectangle("Body", transform, Vector2.zero, Vector2.one, Normal, 5);
+        eye = Shapes.Rectangle("Eye", transform, Vector2.zero, new Vector2(0.18f, 0.18f),
+                               Color.black, 6).transform;
+
+        SetHeight(GameConfig.StandHeight);
+        checkpoint = transform.position;
+    }
+
+    void Update()
+    {
+        input = PlayerInput2D.Read();
+
+        if (input.ResetPressed) Respawn(GreyboxRoom.StartPosition, true);
+
+        if (input.Move != 0f && !Sliding) facing = input.Move > 0f ? 1 : -1;
+        if (input.JumpPressed) jumpBufferedUntil = Time.time + GameConfig.JumpBufferTime;
+        if (input.DashPressed && Time.time >= nextDashTime) Dash();
+
+        eye.localPosition = new Vector2(facing * 0.2f, Sliding ? -0.2f : 0.45f);
+        visual.color = BlinkReady ? Normal : NoBlink;
+    }
+
+    void FixedUpdate()
+    {
+        CheckGround();
+
+        if (Sliding && Time.time >= slideUntil && HasHeadroom()) EndSlide();
+
+        TryJump();
+
+        var velocity = body.linearVelocity;
+
+        if (Sliding)
+        {
+            velocity.x = facing * GameConfig.SlideSpeed;
+        }
+        else
+        {
+            float acceleration = Grounded ? GameConfig.GroundAcceleration : GameConfig.AirAcceleration;
+            velocity.x = Mathf.MoveTowards(velocity.x, input.Move * GameConfig.RunSpeed,
+                                           acceleration * Time.fixedDeltaTime);
+        }
+
+        if (jumpRising && !input.JumpHeld && velocity.y > 0f)
+        {
+            velocity.y *= GameConfig.JumpCutMultiplier;
+            jumpRising = false;
+        }
+        if (velocity.y <= 0f) jumpRising = false;
+
+        velocity.y = Mathf.Max(velocity.y, -GameConfig.MaxFallSpeed);
+        body.linearVelocity = velocity;
+        body.gravityScale = velocity.y < 0f
+            ? GameConfig.GravityScale * GameConfig.FallGravityMultiplier
+            : GameConfig.GravityScale;
+
+        UpdateCheckpoint();
+        if (body.position.y < GameConfig.FallResetY) Respawn(checkpoint, false);
+    }
+
+    void CheckGround()
+    {
+        var feet = body.position + Vector2.down * (GameConfig.StandHeight * 0.5f + 0.04f);
+        var size = new Vector2(GameConfig.BodyWidth - 0.1f, 0.06f);
+        Grounded = body.linearVelocity.y <= 0.1f
+                   && Physics2D.OverlapBox(feet, size, 0f, Physics2D.DefaultRaycastLayers) != null;
+
+        if (!Grounded) return;
+        coyoteUntil = Time.time + GameConfig.CoyoteTime;
+        blinkUsed = false;
+    }
+
+    void TryJump()
+    {
+        if (Time.time > jumpBufferedUntil || Time.time > coyoteUntil) return;
+        if (Sliding)
+        {
+            if (!HasHeadroom()) return;
+            EndSlide();
+        }
+
+        var velocity = body.linearVelocity;
+        float gravity = Mathf.Abs(Physics2D.gravity.y) * GameConfig.GravityScale;
+        velocity.y = Mathf.Sqrt(2f * gravity * GameConfig.JumpHeight);
+        body.linearVelocity = velocity;
+
+        jumpRising = true;
+        jumpBufferedUntil = -1f;
+        coyoteUntil = -1f;
+    }
+
+    void Dash()
+    {
+        if (Sliding) return;
+
+        if (Grounded)
+        {
+            Sliding = true;
+            slideUntil = Time.time + GameConfig.SlideDuration;
+            SetHeight(GameConfig.SlideHeight);
+        }
+        else
+        {
+            if (blinkUsed) return;
+            Blink();
+        }
+        nextDashTime = Time.time + GameConfig.DashCooldown;
+    }
+
+    // Short teleport that stops in front of walls
+    void Blink()
+    {
+        var direction = Vector2.right * facing;
+        var size = new Vector2(GameConfig.BodyWidth - 0.05f, GameConfig.StandHeight - 0.1f);
+        var hit = Physics2D.BoxCast(body.position, size, 0f, direction,
+                                    GameConfig.BlinkDistance, Physics2D.DefaultRaycastLayers);
+        float distance = hit.collider != null ? hit.distance : GameConfig.BlinkDistance;
+
+        var trail = Shapes.Rectangle("Blink trail", transform.parent, transform.position,
+                                     new Vector2(GameConfig.BodyWidth, GameConfig.StandHeight),
+                                     new Color(0.5f, 0.8f, 1f, 0.45f), 4);
+        Destroy(trail.gameObject, 0.15f);
+
+        var target = body.position + direction * distance;
+        body.position = target;
+        transform.position = target;
+        body.linearVelocity = new Vector2(facing * GameConfig.RunSpeed, 0f);
+
+        blinkUsed = true;
+        jumpRising = false;
+    }
+
+    bool HasHeadroom()
+    {
+        float upperHeight = GameConfig.StandHeight - GameConfig.SlideHeight;
+        var center = body.position + Vector2.up * (GameConfig.SlideHeight - upperHeight * 0.5f);
+        var size = new Vector2(GameConfig.BodyWidth - 0.05f, upperHeight - 0.05f);
+        return Physics2D.OverlapBox(center, size, 0f, Physics2D.DefaultRaycastLayers) == null;
+    }
+
+    void EndSlide()
+    {
+        Sliding = false;
+        SetHeight(GameConfig.StandHeight);
+    }
+
+    // The feet stay in place; only the top of the body moves
+    void SetHeight(float height)
+    {
+        float offset = (height - GameConfig.StandHeight) * 0.5f;
+        box.size = new Vector2(GameConfig.BodyWidth, height);
+        box.offset = new Vector2(0f, offset);
+        visual.transform.localScale = new Vector3(GameConfig.BodyWidth, height, 1f);
+        visual.transform.localPosition = new Vector3(0f, offset, 0f);
+    }
+
+    void UpdateCheckpoint()
+    {
+        if (!Grounded) return;
+        foreach (float x in GreyboxRoom.CheckpointX)
+        {
+            if (body.position.x >= x && x > checkpoint.x)
+                checkpoint = new Vector2(x, GreyboxRoom.StartPosition.y);
+        }
+    }
+
+    void Respawn(Vector2 position, bool fromStart)
+    {
+        if (Sliding) EndSlide();
+        if (fromStart) checkpoint = position;
+
+        body.position = position;
+        transform.position = position;
+        body.linearVelocity = Vector2.zero;
+
+        jumpBufferedUntil = -1f;
+        coyoteUntil = -1f;
+        jumpRising = false;
+        blinkUsed = false;
+    }
+}
