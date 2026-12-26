@@ -11,7 +11,7 @@ public static class GreyboxRoom
     // Where you come back after falling: the furthest one you have walked past.
     public static readonly float[] CheckpointX = { 0f, 18f, 40f };
 
-    public static void Build(Transform root)
+    public static void Build(Transform root, GameFlow flow)
     {
         // Floors, with two pits between them
         Block(root, "Floor A", -6f, 12f, -3f, 0f, Stone);
@@ -29,6 +29,11 @@ public static class GreyboxRoom
         // Practice platforms
         Block(root, "Platform low", 42f, 45f, 2f, 2.5f, Ledge);
         Block(root, "Platform high", 47f, 50f, 4.3f, 4.8f, Ledge);
+
+        // Dangers
+        Spikes.Create(root, 21f, 23f);
+        flow.Register(Monster.Create(root, 25f, 29f));
+        flow.Register(Monster.Create(root, 46f, 52.5f));
 
         // Walls
         Block(root, "Left wall", -7f, -6f, -3f, 10f, Stone);

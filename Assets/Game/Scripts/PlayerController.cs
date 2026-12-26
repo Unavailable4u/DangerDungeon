@@ -2,7 +2,8 @@ using UnityEngine;
 
 public class PlayerController : MonoBehaviour
 {
-    const int PlayerLayer = 2; // "Ignore Raycast", so our own ground checks skip the player
+    // "Ignore Raycast" layer: ground checks and blink skip the player, monsters and spikes
+    public const int ActorLayer = 2;
 
     static readonly Color Normal = new Color(0.95f, 0.85f, 0.45f);
     static readonly Color NoBlink = new Color(0.7f, 0.5f, 0.35f);
@@ -17,6 +18,7 @@ public class PlayerController : MonoBehaviour
     float coyoteUntil = -1f;
     float nextDashTime;
     float slideUntil;
+    float knockbackUntil;
     bool jumpRising;
     bool blinkUsed;
     int facing = 1;
@@ -25,10 +27,14 @@ public class PlayerController : MonoBehaviour
     public bool Grounded { get; private set; }
     public bool Sliding { get; private set; }
     public bool BlinkReady => !blinkUsed;
+    public bool Frozen { get; private set; }
+    public int Facing => facing;
+    public Vector2 Center => body.position;
+    public Vector2 Checkpoint => checkpoint;
 
     public static PlayerController Create(Transform parent, Vector2 position)
     {
-        var go = new GameObject("Player") { layer = PlayerLayer };
+        var go = new GameObject("Player") { layer = ActorLayer };
         go.transform.SetParent(parent, false);
         go.transform.position = position;
         return go.AddComponent<PlayerController>();
@@ -57,9 +63,8 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
+        if (Frozen) return;
         input = PlayerInput2D.Read();
-
-        if (input.ResetPressed) Respawn(GreyboxRoom.StartPosition, true);
 
         if (input.Move != 0f && !Sliding) facing = input.Move > 0f ? 1 : -1;
         if (input.JumpPressed) jumpBufferedUntil = Time.time + GameConfig.JumpBufferTime;
@@ -71,6 +76,7 @@ public class PlayerController : MonoBehaviour
 
     void FixedUpdate()
     {
+        if (Frozen) return;
         CheckGround();
 
         if (Sliding && Time.time >= slideUntil && HasHeadroom()) EndSlide();
@@ -83,7 +89,7 @@ public class PlayerController : MonoBehaviour
         {
             velocity.x = facing * GameConfig.SlideSpeed;
         }
-        else
+        else if (Time.time >= knockbackUntil)
         {
             float acceleration = Grounded ? GameConfig.GroundAcceleration : GameConfig.AirAcceleration;
             velocity.x = Mathf.MoveTowards(velocity.x, input.Move * GameConfig.RunSpeed,
@@ -104,7 +110,6 @@ public class PlayerController : MonoBehaviour
             : GameConfig.GravityScale;
 
         UpdateCheckpoint();
-        if (body.position.y < GameConfig.FallResetY) Respawn(checkpoint, false);
     }
 
     void CheckGround()
@@ -213,18 +218,47 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-    void Respawn(Vector2 position, bool fromStart)
+    public void Knockback(int direction)
+    {
+        if (Sliding && HasHeadroom()) EndSlide();
+        knockbackUntil = Time.time + GameConfig.KnockbackTime;
+        body.linearVelocity = new Vector2(direction * GameConfig.KnockbackSpeed,
+                                          GameConfig.KnockbackSpeed * 0.6f);
+        jumpRising = false;
+    }
+
+    public void SetVisible(bool visible)
+    {
+        visual.enabled = visible;
+        eye.gameObject.SetActive(visible);
+    }
+
+    // Used on death: stop moving and disappear
+    public void Freeze()
+    {
+        Frozen = true;
+        body.linearVelocity = Vector2.zero;
+        body.simulated = false;
+        SetVisible(false);
+    }
+
+    public void Revive(Vector2 position)
     {
         if (Sliding) EndSlide();
-        if (fromStart) checkpoint = position;
+        checkpoint = position;
 
-        body.position = position;
         transform.position = position;
+        body.simulated = true;
+        body.position = position;
         body.linearVelocity = Vector2.zero;
 
+        input = new PlayerInput2D();
         jumpBufferedUntil = -1f;
         coyoteUntil = -1f;
+        knockbackUntil = 0f;
         jumpRising = false;
         blinkUsed = false;
+        Frozen = false;
+        SetVisible(true);
     }
 }

@@ -26,6 +26,26 @@ public static class GameConfig
     public const float StandHeight = 1.6f;
     public const float SlideHeight = 0.8f;
 
+    // Health and death
+    public const int MaxHealth = 3;                // monster hits you can take; spikes and pits kill at once
+    public const float InvulnerableTime = 0.8f;
+    public const float KnockbackSpeed = 9f;
+    public const float KnockbackTime = 0.18f;
+    public const float RespawnDelay = 0.9f;
+    public const float RespawnSkipAfter = 0.25f;   // press jump after this to respawn sooner
+
+    // Attack
+    public const float AttackCooldown = 0.3f;
+    public const float AttackShowTime = 0.1f;
+    public const float AttackReach = 1.2f;
+    public const float AttackHeight = 1.2f;
+
+    // Monster
+    public const int MonsterHealth = 2;
+    public const float MonsterSpeed = 2f;
+    public const float MonsterPushBack = 0.6f;
+    public const float MonsterStunTime = 0.25f;
+
     public const float FallResetY = -7f;
     public const float CameraSize = 6f;
 }

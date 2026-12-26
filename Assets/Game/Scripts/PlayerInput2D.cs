@@ -7,6 +7,7 @@ public struct PlayerInput2D
     public bool JumpPressed;
     public bool JumpHeld;
     public bool DashPressed;
+    public bool AttackPressed;
     public bool ResetPressed;
 
     public static PlayerInput2D Read()
@@ -24,7 +25,11 @@ public struct PlayerInput2D
             input.JumpHeld = keys.spaceKey.isPressed || keys.wKey.isPressed || keys.upArrowKey.isPressed;
             input.DashPressed = keys.leftShiftKey.wasPressedThisFrame || keys.kKey.wasPressedThisFrame;
             input.ResetPressed = keys.rKey.wasPressedThisFrame;
+            input.AttackPressed = keys.jKey.wasPressedThisFrame;
         }
+
+        var mouse = Mouse.current;
+        if (mouse != null) input.AttackPressed |= mouse.leftButton.wasPressedThisFrame;
 
         var pad = Gamepad.current;
         if (pad != null)
@@ -36,6 +41,7 @@ public struct PlayerInput2D
             input.JumpPressed |= pad.buttonSouth.wasPressedThisFrame;
             input.JumpHeld |= pad.buttonSouth.isPressed;
             input.DashPressed |= pad.buttonEast.wasPressedThisFrame;
+            input.AttackPressed |= pad.buttonWest.wasPressedThisFrame;
         }
 
         return input;

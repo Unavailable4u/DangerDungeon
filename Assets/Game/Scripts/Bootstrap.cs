@@ -12,8 +12,13 @@ public static class Bootstrap
         if (SceneManager.GetActiveScene().name != GameSceneName) return;
 
         var root = new GameObject("Game").transform;
-        GreyboxRoom.Build(root);
         var player = PlayerController.Create(root, GreyboxRoom.StartPosition);
+        var flow = root.gameObject.AddComponent<GameFlow>();
+        var health = player.gameObject.AddComponent<PlayerHealth>();
+        health.Init(player, flow);
+        player.gameObject.AddComponent<PlayerAttack>().Init(player);
+        flow.Init(player, health);
+        GreyboxRoom.Build(root, flow);
 
         var camera = Camera.main;
         if (camera == null)
@@ -22,6 +27,6 @@ public static class Bootstrap
             return;
         }
         camera.gameObject.AddComponent<CameraFollow>().Init(camera, player.transform);
-        root.gameObject.AddComponent<DebugHud>().Init(player);
+        root.gameObject.AddComponent<DebugHud>().Init(player, health, flow);
     }
 }
