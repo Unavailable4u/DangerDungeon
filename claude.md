@@ -1,0 +1,1 @@
+Never add yourself as author or contributor. always keep Unavailable4u <sayadssb@gmail.com> as the author of the patches you make.
