@@ -20,7 +20,7 @@ public class DebugHud : MonoBehaviour
 
     void OnGUI()
     {
-        if (player == null) return;
+        if (player == null || health == null || flow == null) return;
 
         if (text == null)
         {
@@ -35,13 +35,19 @@ public class DebugHud : MonoBehaviour
         string state = player.Sliding ? "Sliding" : player.Grounded ? "On ground" : "In air";
         string blink = player.BlinkReady ? "ready" : "used";
 
-        GUI.Label(new Rect(12, 8, width, 24), "PATCH 02  |  A/D move   Space jump   Shift/K dash   J/click attack   R restart");
+        GUI.Label(new Rect(12, 8, width, 24), "PATCH 03  |  A/D move   Space jump   Shift/K dash   J/click attack   R restart");
         GUI.Label(new Rect(12, 30, width, 24), "State: " + state + "   Blink: " + blink + "   Deaths: " + flow.Deaths);
 
         for (int i = 0; i < GameConfig.MaxHealth; i++)
         {
             Fill(new Rect(12 + i * 26, 58, 20, 20),
                  i < health.Current ? new Color(0.95f, 0.25f, 0.35f) : new Color(0.3f, 0.3f, 0.35f));
+        }
+
+        if (flow.Banner != null)
+        {
+            var banner = new GUIStyle(title) { fontSize = 26 };
+            GUI.Label(new Rect(0, 100, width, 40), flow.Banner, banner);
         }
 
         if (!flow.Dead) return;

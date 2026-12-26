@@ -3,11 +3,11 @@ using UnityEngine;
 // Instant death on touch.
 public class Spikes : MonoBehaviour
 {
-    public static void Create(Transform parent, float left, float right)
+    public static void Create(Transform parent, float left, float right, float floorY)
     {
         var go = new GameObject("Spikes") { layer = PlayerController.ActorLayer };
         go.transform.SetParent(parent, false);
-        go.transform.position = new Vector2((left + right) * 0.5f, 0.15f);
+        go.transform.position = new Vector2((left + right) * 0.5f, floorY + 0.15f);
 
         var box = go.AddComponent<BoxCollider2D>();
         box.size = new Vector2(right - left - 0.2f, 0.3f); // a little forgiving at the edges
@@ -18,7 +18,7 @@ public class Spikes : MonoBehaviour
         var red = new Color(0.9f, 0.3f, 0.3f);
         for (float x = left + 0.25f; x < right; x += 0.5f)
         {
-            var tooth = Shapes.Rectangle("Tooth", parent, new Vector2(x, 0f),
+            var tooth = Shapes.Rectangle("Tooth", parent, new Vector2(x, floorY),
                                          new Vector2(0.38f, 0.38f), red, -1);
             tooth.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
         }

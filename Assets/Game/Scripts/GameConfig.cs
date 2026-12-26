@@ -46,6 +46,10 @@ public static class GameConfig
     public const float MonsterPushBack = 0.6f;
     public const float MonsterStunTime = 0.25f;
 
+    // Ferry (moving platform)
+    public const float FerrySpeed = 2.8f;
+    public const float FerryPause = 0.7f;
+
     public const float FallResetY = -7f;
     public const float CameraSize = 6f;
 }

@@ -39,8 +39,8 @@ public class PlayerAttack : MonoBehaviour
                                            1 << PlayerController.ActorLayer);
         foreach (var hit in hits)
         {
-            var monster = hit.GetComponent<Monster>();
-            if (monster != null) monster.Hit(player.Facing);
+            var target = hit.GetComponent<IHittable>();
+            if (target != null) target.Hit(player.Facing);
         }
     }
 }

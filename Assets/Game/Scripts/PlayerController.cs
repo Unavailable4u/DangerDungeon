@@ -23,6 +23,8 @@ public class PlayerController : MonoBehaviour
     bool blinkUsed;
     int facing = 1;
     Vector2 checkpoint;
+    MovingPlatform ride;
+    float carriedSpeed;
 
     public bool Grounded { get; private set; }
     public bool Sliding { get; private set; }
@@ -84,6 +86,7 @@ public class PlayerController : MonoBehaviour
         TryJump();
 
         var velocity = body.linearVelocity;
+        velocity.x -= carriedSpeed; // steer relative to whatever we stand on
 
         if (Sliding)
         {
@@ -95,6 +98,9 @@ public class PlayerController : MonoBehaviour
             velocity.x = Mathf.MoveTowards(velocity.x, input.Move * GameConfig.RunSpeed,
                                            acceleration * Time.fixedDeltaTime);
         }
+
+        carriedSpeed = ride != null ? ride.VelocityX : 0f;
+        velocity.x += carriedSpeed;
 
         if (jumpRising && !input.JumpHeld && velocity.y > 0f)
         {
@@ -108,16 +114,15 @@ public class PlayerController : MonoBehaviour
         body.gravityScale = velocity.y < 0f
             ? GameConfig.GravityScale * GameConfig.FallGravityMultiplier
             : GameConfig.GravityScale;
-
-        UpdateCheckpoint();
     }
 
     void CheckGround()
     {
         var feet = body.position + Vector2.down * (GameConfig.StandHeight * 0.5f + 0.04f);
         var size = new Vector2(GameConfig.BodyWidth - 0.1f, 0.06f);
-        Grounded = body.linearVelocity.y <= 0.1f
-                   && Physics2D.OverlapBox(feet, size, 0f, Physics2D.DefaultRaycastLayers) != null;
+        var under = Physics2D.OverlapBox(feet, size, 0f, Physics2D.DefaultRaycastLayers);
+        Grounded = body.linearVelocity.y <= 0.1f && under != null;
+        ride = Grounded ? under.GetComponent<MovingPlatform>() : null;
 
         if (!Grounded) return;
         coyoteUntil = Time.time + GameConfig.CoyoteTime;
@@ -180,6 +185,7 @@ public class PlayerController : MonoBehaviour
         transform.position = target;
         body.linearVelocity = new Vector2(facing * GameConfig.RunSpeed, 0f);
 
+        carriedSpeed = 0f;
         blinkUsed = true;
         jumpRising = false;
     }
@@ -208,24 +214,17 @@ public class PlayerController : MonoBehaviour
         visual.transform.localPosition = new Vector3(0f, offset, 0f);
     }
 
-    void UpdateCheckpoint()
-    {
-        if (!Grounded) return;
-        foreach (float x in GreyboxRoom.CheckpointX)
-        {
-            if (body.position.x >= x && x > checkpoint.x)
-                checkpoint = new Vector2(x, GreyboxRoom.StartPosition.y);
-        }
-    }
-
     public void Knockback(int direction)
     {
         if (Sliding && HasHeadroom()) EndSlide();
         knockbackUntil = Time.time + GameConfig.KnockbackTime;
         body.linearVelocity = new Vector2(direction * GameConfig.KnockbackSpeed,
                                           GameConfig.KnockbackSpeed * 0.6f);
+        carriedSpeed = 0f;
         jumpRising = false;
     }
+
+    public void SetCheckpoint(Vector2 position) => checkpoint = position;
 
     public void SetVisible(bool visible)
     {
@@ -256,6 +255,8 @@ public class PlayerController : MonoBehaviour
         jumpBufferedUntil = -1f;
         coyoteUntil = -1f;
         knockbackUntil = 0f;
+        carriedSpeed = 0f;
+        ride = null;
         jumpRising = false;
         blinkUsed = false;
         Frozen = false;

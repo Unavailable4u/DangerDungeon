@@ -12,13 +12,13 @@ public static class Bootstrap
         if (SceneManager.GetActiveScene().name != GameSceneName) return;
 
         var root = new GameObject("Game").transform;
-        var player = PlayerController.Create(root, GreyboxRoom.StartPosition);
+        var player = PlayerController.Create(root, Dungeon.StartPosition);
         var flow = root.gameObject.AddComponent<GameFlow>();
         var health = player.gameObject.AddComponent<PlayerHealth>();
         health.Init(player, flow);
         player.gameObject.AddComponent<PlayerAttack>().Init(player);
         flow.Init(player, health);
-        GreyboxRoom.Build(root, flow);
+        Dungeon.Build(root, flow);
 
         var camera = Camera.main;
         if (camera == null)

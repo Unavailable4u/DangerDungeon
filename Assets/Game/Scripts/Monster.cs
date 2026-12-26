@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // Walks back and forth. Hurts on touch. Jump over it, slide past it, blink past it or fight it.
-public class Monster : MonoBehaviour
+public class Monster : MonoBehaviour, IHittable, IResettable
 {
     static readonly Color Normal = new Color(0.8f, 0.25f, 0.3f);
 
