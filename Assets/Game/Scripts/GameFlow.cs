@@ -32,6 +32,7 @@ public class GameFlow : MonoBehaviour
     public string DeathCause { get; private set; }
     public string Taunt { get; private set; }
     public int GatesReached { get; private set; }
+    public bool Waiting { get; set; }   // still on the title screen
     public string Banner => Time.time < bannerUntil ? bannerText : null;
     public bool Dead => player != null && player.Frozen;
     public bool InCutscene => throne != null && throne.Playing;
@@ -49,6 +50,12 @@ public class GameFlow : MonoBehaviour
     }
 
     public void Register(IResettable item) => resettables.Add(item);
+
+    public void Begin()
+    {
+        Waiting = false;
+        startedAt = Time.time;
+    }
 
     public void SetScene(ReplayRecorder replay, ThroneScene scene)
     {
@@ -95,6 +102,7 @@ public class GameFlow : MonoBehaviour
 
     void Update()
     {
+        if (Waiting) return;
         var input = PlayerInput2D.Read();
 
         if (input.ResetPressed)
@@ -164,7 +172,7 @@ public class GameFlow : MonoBehaviour
         GatesReached = 2;
         player.SetCheckpoint(new Vector2(Segment2.GateX, Dungeon.StartPosition.y));
         int seconds = Mathf.RoundToInt(Time.time - startedAt);
-        ShowBanner("GATE 2 REACHED   " + seconds + " s, deaths: " + Deaths, 6f);
+        ShowBanner("GATE 2   " + seconds + " s, deaths: " + Deaths + "   R: play again", 3600f);
     }
 
     void Restart()

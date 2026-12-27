@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// Temporary on-screen help for testing. Scales with the window so it stays readable.
+// Health, deaths, banners and the death screen. F1 or Tab adds the testing panel.
 public class DebugHud : MonoBehaviour
 {
     const float ReferenceHeight = 540f;
@@ -30,7 +30,7 @@ public class DebugHud : MonoBehaviour
     void OnGUI()
     {
         if (player == null || health == null || flow == null || tracker == null) return;
-        if (flow.InCutscene) return;
+        if (flow.InCutscene || flow.Waiting) return;
 
         if (text == null)
         {
@@ -45,8 +45,9 @@ public class DebugHud : MonoBehaviour
         string state = player.Sliding ? "Sliding" : player.Grounded ? "On ground" : "In air";
         string blink = player.BlinkReady ? "ready" : "used";
 
-        GUI.Label(new Rect(12, 8, width, 24), "PATCH 06  |  A/D move   Space jump   Shift/K dash   J/click attack   R restart   F1/Tab habits");
-        GUI.Label(new Rect(12, 30, width, 24), "State: " + state + "   Blink: " + blink + "   Deaths: " + flow.Deaths);
+        GUI.Label(new Rect(12, 8, width, 24), "A/D move   Space jump   Shift/K dash   J/click attack   R restart");
+        string debug = showPanel ? "   State: " + state + "   Blink: " + blink : "";
+        GUI.Label(new Rect(12, 30, width, 24), "Deaths: " + flow.Deaths + debug);
 
         for (int i = 0; i < GameConfig.MaxHealth; i++)
         {

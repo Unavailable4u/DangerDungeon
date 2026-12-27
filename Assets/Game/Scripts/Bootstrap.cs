@@ -39,5 +39,6 @@ public static class Bootstrap
         flow.SetScene(recorder, throne);
 
         root.gameObject.AddComponent<DebugHud>().Init(player, health, flow, tracker);
+        root.gameObject.AddComponent<StartScreen>().Init(player, flow);
     }
 }
