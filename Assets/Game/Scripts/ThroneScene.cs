@@ -2,10 +2,10 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// The boss watches you in his mirror, then throws a spark that reshapes the path ahead.
+// The boss watches you in his mirror, thinks, then throws a spark that reshapes the path ahead.
 public class ThroneScene : MonoBehaviour
 {
-    enum Phase { Off, FadeIn, Watch, Cast, Throw, Reveal }
+    enum Phase { Off, FadeIn, Watch, Think, Cast, Throw, Reveal }
 
     static readonly Vector2 Room = new Vector2(-120f, 60f);
     static readonly Vector2 MirrorCenter = Room + new Vector2(3f, 0.2f);
@@ -29,6 +29,9 @@ public class ThroneScene : MonoBehaviour
 
     List<MirrorFrame> frames;
     Vector2[] targets;
+    Func<bool> ready;       // has the plan arrived?
+    Func<string> words;     // what he says about it, or null
+    bool skipped;
     Action reshape;
     Action finished;
     Phase phase = Phase.Off;
@@ -50,12 +53,17 @@ public class ThroneScene : MonoBehaviour
     }
 
     // reshapePath builds the new traps; it is always called exactly once, even if skipped
-    public void Play(List<MirrorFrame> replay, Vector2[] sparkTargets, Action reshapePath, Action done)
+    // planReady must turn true in the end, however long the player waits
+    public void Play(List<MirrorFrame> replay, Vector2[] sparkTargets, Func<bool> planReady,
+                     Func<string> gateLine, Action reshapePath, Action done)
     {
         if (room == null) BuildRoom();
 
         frames = replay;
         targets = sparkTargets;
+        ready = planReady;
+        words = gateLine;
+        skipped = false;
         reshape = reshapePath;
         finished = done;
         reshaped = false;
@@ -90,7 +98,9 @@ public class ThroneScene : MonoBehaviour
     {
         if (phase == Phase.Off) return;
 
-        if (Time.time - sceneStart > 0.6f && PlayerInput2D.Read().SkipPressed)
+        // A skip waits for the plan too, or the AI would never be heard by anyone in a hurry
+        if (Time.time - sceneStart > 0.6f && PlayerInput2D.Read().SkipPressed) skipped = true;
+        if (skipped && ready())
         {
             Finish();
             return;
@@ -108,14 +118,20 @@ public class ThroneScene : MonoBehaviour
 
             case Phase.Watch:
                 ShowFrame(t / watchTime);
-                if (t >= watchTime) Enter(Phase.Cast);
+                if (t >= watchTime) Enter(Phase.Think);
+                break;
+
+            case Phase.Think:
+                // The mirror plays on until the plan is here
+                if (ready()) Enter(Phase.Cast);
+                else ShowFrame(Mathf.Repeat(t / watchTime, 1f));
                 break;
 
             case Phase.Cast:
                 smirk.enabled = true;
                 SetEyes(SparkColor);
                 arm.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(-35f, 35f, t / 0.35f));
-                if (t >= 0.7f) Enter(Phase.Throw);
+                if (t >= (words() != null ? 1.8f : 0.7f)) Enter(Phase.Throw);   // time to read
                 break;
 
             case Phase.Throw:
@@ -375,11 +391,13 @@ public class ThroneScene : MonoBehaviour
 
         string line = null;
         if (phase == Phase.Watch) line = "\"Let me see that again...\"";
-        else if (phase == Phase.Cast || phase == Phase.Throw) line = "\"Good. Now walk THIS.\"";
+        else if (phase == Phase.Think && t > 0.2f) line = "\"Hmm. What would hurt you most?\"";
+        else if (phase == Phase.Cast || phase == Phase.Throw || phase == Phase.Reveal)
+            line = "\"" + (words() ?? "Good. Now walk THIS.") + "\"";
         if (line != null)
         {
             GUI.color = new Color(1f, 0.55f, 0.55f);
-            GUI.Label(new Rect(0f, reference - 66f, width, 40f), line, speech);
+            GUI.Label(new Rect(width * 0.08f, reference - 68f, width * 0.84f, 66f), line, speech);
         }
 
         GUI.color = new Color(1f, 1f, 1f, 0.6f);

@@ -11,6 +11,7 @@ public struct PlayerInput2D
     public bool PanelPressed;
     public bool SkipPressed;
     public bool ResetPressed;
+    public bool AiTogglePressed;
 
     public static PlayerInput2D Read()
     {
@@ -28,6 +29,7 @@ public struct PlayerInput2D
             input.DashPressed = keys.leftShiftKey.wasPressedThisFrame || keys.kKey.wasPressedThisFrame;
             input.ResetPressed = keys.rKey.wasPressedThisFrame;
             input.AttackPressed = keys.jKey.wasPressedThisFrame;
+            input.AiTogglePressed = keys.f2Key.wasPressedThisFrame;
             input.PanelPressed = keys.f1Key.wasPressedThisFrame || keys.tabKey.wasPressedThisFrame;
             // Not Space, so that someone mashing jump does not skip the story
             input.SkipPressed = keys.enterKey.wasPressedThisFrame || keys.escapeKey.wasPressedThisFrame;

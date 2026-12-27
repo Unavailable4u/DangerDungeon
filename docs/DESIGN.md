@@ -82,3 +82,5 @@ and writes the taunts.
 - The game checks the output. If it is invalid, slow or missing, the rules decide instead.
 - The API key stays on a small server. It is never in Unity or in this repository.
 - The server has a rate limit and a spending cap, because its address is public.
+- The AI never types a number. It writes placeholders such as `{jump}`, and the game fills in
+  the real count. Lines containing numbers are thrown away.

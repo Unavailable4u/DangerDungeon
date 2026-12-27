@@ -61,6 +61,11 @@ public static class GameConfig
     public const float TauntTime = 2.4f;
     public const float TauntSkipAfter = 0.9f;
 
+    // AI Dungeon Master. Paste your Worker's address between the quotes (see server/README.md).
+    // Left empty, the game runs on its rules alone.
+    public const string AiServerUrl = "";
+    public const float AiTimeout = 8f;             // then the rules decide
+
     public const float FallResetY = -7f;
     public const float CameraSize = 6f;
 }

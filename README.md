@@ -6,10 +6,18 @@ A 2D side-view dungeon game in which the boss watches how you play, rebuilds the
 path ahead to counter your habits, and taunts you about them. Made in Unity
 `6000.7.1f1` (URP 2D) for the web, for the Respawn Hackathon (AI in Play track).
 
-Status: patch 07. First public web build: two segments, adaptive traps and the boss scene.
+Status: patch 08. Two segments, adaptive traps and the boss scene, with an AI Dungeon Master
+that picks the traps and writes the taunts.
 
 - [Game design](docs/DESIGN.md): what we are building
 - [Patch roadmap](docs/PATCHES.md): the order we build it in, and how to apply and test each patch
+
+## AI Dungeon Master
+The game asks a small Cloudflare Worker, which asks an AI model (Groq, with Cloudflare
+Workers AI as backup). Set it up once with [server/README.md](server/README.md), then put the
+Worker's address in `AiServerUrl` in `Assets/Game/Scripts/GameConfig.cs`.
+
+Without an address, or if the AI is slow or fails, the game runs on its own rules.
 
 ## Build for the web
 In Unity choose **DangerDungeon > Build for Web**. The upload file is `Builds/DangerDungeon-web.zip`.

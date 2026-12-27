@@ -36,7 +36,8 @@ public static class Bootstrap
         recorder.Init(player);
         var throne = root.gameObject.AddComponent<ThroneScene>();
         throne.Init(camera, follow);
-        flow.SetScene(recorder, throne);
+        var master = root.gameObject.AddComponent<AiDungeonMaster>();
+        flow.SetScene(recorder, throne, master);
 
         root.gameObject.AddComponent<DebugHud>().Init(player, health, flow, tracker);
         root.gameObject.AddComponent<StartScreen>().Init(player, flow);
