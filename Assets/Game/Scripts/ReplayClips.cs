@@ -16,7 +16,8 @@ public static class ReplayClips
 {
     const int MaxClips = 3;
 
-    public static List<MirrorFrame> Pick(HabitTracker tracker, ReplayRecorder recorder, Choice? counter)
+    public static List<MirrorFrame> Pick(HabitTracker tracker, ReplayRecorder recorder, Choice? counter,
+                                         int segment)
     {
         var chosen = new List<Record>();
         var seenObstacles = new List<Obstacle>();
@@ -25,6 +26,7 @@ public static class ReplayClips
         for (int i = tracker.Records.Count - 1; i >= 0 && chosen.Count < MaxClips; i--)
         {
             var record = tracker.Records[i];
+            if (record.Obstacle.Segment != segment) continue;   // he watches the path just walked
             if (!record.Success || seenObstacles.Contains(record.Obstacle)) continue;
             if (counter.HasValue && record.Choice != counter.Value) continue;
             // With no clear habit, show a different move each time

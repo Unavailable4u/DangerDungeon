@@ -53,9 +53,15 @@ public static class GameConfig
     // Habits: act only after enough samples and a clear majority
     public const int HabitMinSamples = 3;
     public const float HabitShare = 0.5f;
+    public const int HabitRecent = 3;              // gate 2 judges only this many latest choices
 
     // Armoured monster (answer to a fighting habit)
     public const int ArmouredHealth = 4;
+
+    // Spiked armour (segment 3): hit it while the spikes are in
+    public const int SpikedHealth = 3;
+    public const float SpikesOutTime = 1.3f;
+    public const float SpikesInTime = 1f;
 
     // Longer death screen when the dungeon has something to say
     public const float TauntTime = 2.4f;

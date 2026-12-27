@@ -6,6 +6,7 @@ using UnityEngine;
 public class GameFlow : MonoBehaviour
 {
     const float TrapMemory = 2.5f;
+    const int Segments = 3;
 
     readonly List<IResettable> resettables = new List<IResettable>();
     readonly List<IResettable> segmentItems = new List<IResettable>();
@@ -15,19 +16,21 @@ public class GameFlow : MonoBehaviour
     ReplayRecorder recorder;
     ThroneScene throne;
     AiDungeonMaster master;
-    GameObject segment;
+    readonly List<GameObject> builtSegments = new List<GameObject>();
+    GameObject closingWall;                             // stands where the next segment will start
     float diedAt;
     float startedAt;
     float bannerUntil;
     string bannerText;
 
-    // What gate 1 learned
+    // What the last gate learned
     Choice? counter;
     int counterChosen;
     int counterOffered;
+    int deathsAtGate;
 
-    Segment2Plan plan;                                  // what segment 2 is built from
-    readonly int[] trapHits = new int[Segment2Plan.Parts];
+    SegmentPlan plan;                                   // what the newest segment is built from
+    readonly int[] trapHits = new int[SegmentPlan.Parts];
 
     Choice trapMove;
     int trapPart;
@@ -38,6 +41,7 @@ public class GameFlow : MonoBehaviour
     public string DeathCause { get; private set; }
     public string Taunt { get; private set; }
     public int GatesReached { get; private set; }
+    public int Segment => Mathf.Min(GatesReached + 1, Segments);
     public bool Waiting { get; set; }   // still on the title screen
     public string Banner => Time.time < bannerUntil ? bannerText : null;
     public bool Dead => player != null && player.Frozen;
@@ -74,11 +78,19 @@ public class GameFlow : MonoBehaviour
     public void RegisterSegment(IResettable item) => segmentItems.Add(item);
 
     // A trap built to punish this move has just gone off
-    public void MarkTrap(int part, Choice move)
+    public void MarkTrap(int segment, int part, Choice move)
     {
+        if (segment != Segment) return;   // walked back into an old trap: its words are gone
         trapPart = part;
         trapMove = move;
         trapAt = Time.time;
+    }
+
+    // Swung at a monster while its spikes were out
+    public void SpikedArmourHit(int segment, int part, int knockDirection)
+    {
+        MarkTrap(segment, part, Choice.Fight);
+        health.Damage(1, knockDirection, "His spiked armour bit back.");
     }
 
     public void PlayerDied(string cause)
@@ -101,8 +113,10 @@ public class GameFlow : MonoBehaviour
         int hit = trapHits[trapPart]++;
         if (lines != null && hit < lines.Length) return lines[hit];
 
+        if (DeathCause == "His spiked armour bit back.") return Taunts.SpikedArmour;
+
         if (counter.HasValue && counter.Value == trapMove)
-            return Taunts.ForHabit(trapMove, counterChosen, counterOffered, trapDeaths++);
+            return Taunts.ForHabit(trapMove, counterChosen, counterOffered, GatesReached > 1, trapDeaths++);
 
         return Taunts.ForMove(trapMove);
     }
@@ -144,64 +158,109 @@ public class GameFlow : MonoBehaviour
         if (InCutscene) return;
 
         // Checked by position, so a blink cannot skip over a gate
-        if (GatesReached == 0 && player.Center.x >= Dungeon.GateX) ReachFirstGate();
-        else if (GatesReached == 1 && player.Center.x >= Segment2.GateX) ReachSecondGate();
+        if (GatesReached < Segments && player.Center.x >= GateX(GatesReached + 1)) ReachGate();
     }
 
-    void ReachFirstGate()
+    static float GateX(int gate)
     {
-        GatesReached = 1;
-        player.SetCheckpoint(new Vector2(Dungeon.GateX, Dungeon.StartPosition.y));
+        if (gate == 1) return Dungeon.GateX;
+        return gate == 2 ? Segment2.GateX : Segment3.GateX;
+    }
 
+    void ReachGate()
+    {
+        GatesReached++;
+        player.SetCheckpoint(new Vector2(GateX(GatesReached), Dungeon.StartPosition.y));
+
+        if (GatesReached == Segments)
+        {
+            int seconds = Mathf.RoundToInt(Time.time - startedAt);
+            ShowBanner("GATE 3   You beat it. " + seconds + " s, deaths: " + Deaths
+                       + "   R: play again", 3600f);
+            return;
+        }
+
+        int next = GatesReached + 1;
+        var last = new AiDungeonMaster.Gate
+        {
+            NextSegment = next,
+            Deaths = Deaths,
+            LastPlan = plan,
+            LastHabit = counter,
+            LastDeaths = Deaths - deathsAtGate
+        };
+        deathsAtGate = Deaths;
+
+        // Gate 1 judges everything so far. Later gates judge the latest choices, to keep up.
+        int chosen, offered;
+        Choice habit;
+        bool found = next == 2
+            ? tracker.TryGetTopHabit(out habit, out chosen, out offered)
+            : tracker.TryGetRecentHabit(counter, out habit, out chosen, out offered);
         counter = null;
-        if (tracker.TryGetTopHabit(out var habit, out int chosen, out int offered))
+        if (found)
         {
             counter = habit;
             counterChosen = chosen;
             counterOffered = offered;
         }
+        last.Habit = counter;
 
         // The rules answer first. The AI may replace that while the boss watches his mirror.
-        plan = Segment2Plan.FromRules(counter);
+        var rules = SegmentPlan.FromRules(counter);
+        if (next > 2) rules.GateLine = Taunts.AtSecondGate(last.LastHabit, counter, last.LastDeaths);
+        plan = rules;
+        Array.Clear(trapHits, 0, trapHits.Length);
+        trapDeaths = 0;
+        trapAt = -10f;
         Debug.Log(tracker.Report() + "Rules say: " + plan.Describe());
 
         if (throne == null)
         {
-            BuildSegment2();
+            BuildSegment(next);
             return;
         }
 
-        if (master != null) master.Ask(tracker, Deaths, answer => plan = answer);
+        if (master != null)
+        {
+            master.Ask(tracker, last, answer =>
+            {
+                if (answer.GateLine == null) answer.GateLine = rules.GateLine;
+                plan = answer;
+            });
+        }
 
         player.Hold(true);
         bannerUntil = 0f;
-        var sparkTargets = new[] { new Vector2(100f, 0.5f), new Vector2(111.5f, 0.5f), new Vector2(126f, 0.8f) };
+        var sparkTargets = next == 2 ? Segment2.SparkTargets : Segment3.SparkTargets;
         Func<bool> planReady = () => master == null || !master.Busy;
         Func<string> gateLine = () => plan.GateLine;
-        throne.Play(ReplayClips.Pick(tracker, recorder, counter), sparkTargets, planReady, gateLine,
-                    BuildSegment2, () =>
+        string done = next == 2 ? "GATE 1   The dungeon has changed." : "GATE 2   He has changed it again.";
+        throne.Play(ReplayClips.Pick(tracker, recorder, counter, next - 1), sparkTargets, planReady, gateLine,
+                    () => BuildSegment(next), () =>
         {
             player.Hold(false);
-            ShowBanner("GATE 1   The dungeon has changed.", 3f);
+            ShowBanner(done, 3f);
         });
     }
 
-    void BuildSegment2()
+    void BuildSegment(int number)
     {
         if (master != null) master.Cancel();   // too late to change anything now
-        Debug.Log("Segment 2: " + plan.Describe());
+        Debug.Log("Segment " + number + ": " + plan.Describe());
 
-        segment = new GameObject("Segment 2");
+        if (closingWall != null)
+        {
+            closingWall.SetActive(false);      // gone at once; Destroy waits for the frame to end
+            Destroy(closingWall);
+        }
+
+        var segment = new GameObject("Segment " + number);
         segment.transform.SetParent(transform, false);
-        Segment2.Build(segment.transform, this, player, plan);
-    }
+        builtSegments.Add(segment);
 
-    void ReachSecondGate()
-    {
-        GatesReached = 2;
-        player.SetCheckpoint(new Vector2(Segment2.GateX, Dungeon.StartPosition.y));
-        int seconds = Mathf.RoundToInt(Time.time - startedAt);
-        ShowBanner("GATE 2   " + seconds + " s, deaths: " + Deaths + "   R: play again", 3600f);
+        if (number == 2) closingWall = Segment2.Build(segment.transform, this, player, tracker, plan);
+        else Segment3.Build(segment.transform, this, player, tracker, plan);
     }
 
     void Restart()
@@ -209,6 +268,7 @@ public class GameFlow : MonoBehaviour
         Deaths = 0;
         GatesReached = 0;
         trapDeaths = 0;
+        deathsAtGate = 0;
         counter = null;
         plan = null;
         Array.Clear(trapHits, 0, trapHits.Length);
@@ -221,7 +281,9 @@ public class GameFlow : MonoBehaviour
         if (recorder != null) recorder.Clear();
 
         segmentItems.Clear();
-        if (segment != null) Destroy(segment);
+        foreach (var segment in builtSegments) Destroy(segment);
+        builtSegments.Clear();
+        closingWall = null;
 
         tracker.Clear();
         Respawn(Dungeon.StartPosition);

@@ -23,8 +23,9 @@ public class AiDungeonMaster : MonoBehaviour
     {
         public MoveCount[] moves;
         public Moment[] recent;
-        public string habit;
-        public int deaths, jumps, slides, blinks, swings, idleSeconds;
+        public string habit, lastHabit;
+        public string[] lastTraps;
+        public int segment, lastDeaths, deaths, jumps, slides, blinks, swings, idleSeconds;
     }
 
     [Serializable]
@@ -42,8 +43,19 @@ public class AiDungeonMaster : MonoBehaviour
     public bool Busy { get; private set; }
     public string Status { get; private set; } = "not asked yet";
 
+    // What the boss knows at a gate, besides what the tracker counted
+    public struct Gate
+    {
+        public int NextSegment;
+        public int Deaths;              // in the whole run
+        public Choice? Habit;           // the one to punish now
+        public SegmentPlan LastPlan;    // null at the first gate
+        public Choice? LastHabit;
+        public int LastDeaths;          // in the segment just finished
+    }
+
     // done is only called if the AI gives a plan that can be used
-    public void Ask(HabitTracker tracker, int deaths, Action<Segment2Plan> done)
+    public void Ask(HabitTracker tracker, Gate gate, Action<SegmentPlan> done)
     {
         Cancel();
         if (!Enabled)
@@ -57,7 +69,7 @@ public class AiDungeonMaster : MonoBehaviour
             return;
         }
 
-        var summary = Summarise(tracker, deaths);
+        var summary = Summarise(tracker, gate);
         if (Allowed(summary).Count == 0)
         {
             Status = "nothing to go on";
@@ -91,7 +103,7 @@ public class AiDungeonMaster : MonoBehaviour
         Busy = false;
     }
 
-    IEnumerator Send(Summary summary, Action<Segment2Plan> done)
+    IEnumerator Send(Summary summary, Action<SegmentPlan> done)
     {
         yield return null;
 
@@ -102,7 +114,7 @@ public class AiDungeonMaster : MonoBehaviour
         while (!operation.isDone && Time.realtimeSinceStartup - started < GameConfig.AiTimeout)
             yield return null;
 
-        Segment2Plan plan = null;
+        SegmentPlan plan = null;
         if (!operation.isDone)
         {
             Status = "too slow, rules decide";
@@ -125,7 +137,7 @@ public class AiDungeonMaster : MonoBehaviour
         if (plan != null) done(plan);
     }
 
-    static Summary Summarise(HabitTracker tracker, int deaths)
+    static Summary Summarise(HabitTracker tracker, Gate gate)
     {
         var moves = new List<MoveCount>();
         foreach (var trait in HabitTracker.Traits)
@@ -150,8 +162,13 @@ public class AiDungeonMaster : MonoBehaviour
         {
             moves = moves.ToArray(),
             recent = recent.ToArray(),
-            habit = tracker.TryGetTopHabit(out var habit, out _, out _) ? Name(habit) : "",
-            deaths = deaths,
+            segment = gate.NextSegment,
+            habit = gate.Habit.HasValue ? Name(gate.Habit.Value) : "",
+            lastHabit = gate.LastHabit.HasValue ? Name(gate.LastHabit.Value) : "",
+            lastTraps = gate.LastPlan == null ? new string[0]
+                        : Array.ConvertAll(gate.LastPlan.Traps, Name),
+            lastDeaths = gate.LastDeaths,
+            deaths = gate.Deaths,
             jumps = tracker.Jumps,
             slides = tracker.Slides,
             blinks = tracker.Blinks,
@@ -161,7 +178,7 @@ public class AiDungeonMaster : MonoBehaviour
     }
 
     // Returns null if the traps break the rules
-    static Segment2Plan Read(string json, Summary summary)
+    static SegmentPlan Read(string json, Summary summary)
     {
         Reply reply;
         try
@@ -176,7 +193,7 @@ public class AiDungeonMaster : MonoBehaviour
 
         var allowed = Allowed(summary);
         var names = new[] { reply.beam, reply.monster, reply.pit };
-        var traps = new Choice[Segment2Plan.Parts];
+        var traps = new Choice[SegmentPlan.Parts];
         int punishingHabit = 0;
         for (int i = 0; i < traps.Length; i++)
         {
@@ -191,7 +208,7 @@ public class AiDungeonMaster : MonoBehaviour
         bool allSame = traps[0] == traps[1] && traps[1] == traps[2];
         if (summary.habit.Length == 0 && allowed.Count > 1 && allSame) return null;
 
-        var plan = new Segment2Plan(traps)
+        var plan = new SegmentPlan(traps)
         {
             Source = reply.source == "workers-ai" ? "Workers AI" : "Groq",
             GateLine = Fill(reply.gate, summary)

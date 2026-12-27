@@ -1,10 +1,11 @@
 // What the dungeon says. Every number and claim must come from what the player really did.
 public static class Taunts
 {
-    // A trap chosen because of a habit got the player
-    public static string ForHabit(Choice habit, int chosen, int offered, int index)
+    // A trap chosen because of a habit got the player. "recent" means the counts are only
+    // the latest chances, and the words must say so.
+    public static string ForHabit(Choice habit, int chosen, int offered, bool recent, int index)
     {
-        string count = chosen + " of " + offered;
+        string count = chosen + " of " + (recent ? "your last " : "") + offered;
         string[] lines;
         switch (habit)
         {
@@ -43,6 +44,19 @@ public static class Taunts
         }
         return lines[index % lines.Length];
     }
+
+    // What he says at gate 2, having watched segment 2. "before" and "now" are the habits he
+    // saw at gate 1 and at this gate.
+    public static string AtSecondGate(Choice? before, Choice? now, int deaths)
+    {
+        if (deaths == 0) return "Not one death? Fine. No more playing nice.";
+        if (before.HasValue && now != before) return "So you changed. Good. So did the floor.";
+        if (before.HasValue) return "Still the same trick? You learn slowly.";
+        if (now.HasValue) return "There it is. Now I see your trick.";
+        return "Hard to read, are you? We will see.";
+    }
+
+    public static string SpikedArmour => "Spikes out means hands off.";
 
     // No clear habit yet, so only speak about what just happened
     public static string ForMove(Choice move)

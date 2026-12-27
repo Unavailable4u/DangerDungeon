@@ -19,9 +19,15 @@ public class Monster : MonoBehaviour, IHittable, IResettable
     int maxHealth;
     Color tint;
     Action hurtPlayer;
+    Action<int> parry;              // set when the armour is spiked
+    GameObject spikes;
+    float cycleStart;
 
     public bool Alive => gameObject.activeSelf;
     public float X => transform.position.x;
+    public bool SpikesOut => parry != null
+        && Mathf.Repeat(Time.time - cycleStart, GameConfig.SpikesOutTime + GameConfig.SpikesInTime)
+           < GameConfig.SpikesOutTime;
 
     public static Monster Create(Transform parent, float leftX, float rightX,
                                  int armouredHealth = 0, Action onHurtPlayer = null)
@@ -59,7 +65,33 @@ public class Monster : MonoBehaviour, IHittable, IResettable
         tint = Normal;
     }
 
-    void Update() => visual.color = Time.time < flashUntil ? Color.white : tint;
+    // The spikes come and go. Swinging at them while they are out calls onParry instead of hurting.
+    public void AddSpikes(Action<int> onParry)
+    {
+        parry = onParry;
+        cycleStart = Time.time;
+
+        spikes = new GameObject("Armour spikes");
+        spikes.transform.SetParent(transform, false);
+        var points = new[]
+        {
+            new Vector2(-0.3f, 0.65f), new Vector2(0f, 0.7f), new Vector2(0.3f, 0.65f),
+            new Vector2(-0.5f, 0.2f), new Vector2(0.5f, 0.2f),
+            new Vector2(-0.5f, -0.25f), new Vector2(0.5f, -0.25f)
+        };
+        foreach (var point in points)
+        {
+            var tooth = Shapes.Rectangle("Spike", spikes.transform, point, new Vector2(0.24f, 0.24f),
+                                         new Color(1f, 0.8f, 0.35f), 5);
+            tooth.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+        }
+    }
+
+    void Update()
+    {
+        visual.color = Time.time < flashUntil ? Color.white : tint;
+        if (spikes != null) spikes.SetActive(SpikesOut);
+    }
 
     void FixedUpdate()
     {
@@ -90,6 +122,12 @@ public class Monster : MonoBehaviour, IHittable, IResettable
 
     public void Hit(int fromDirection)
     {
+        if (SpikesOut)
+        {
+            parry(fromDirection);
+            return;
+        }
+
         health--;
         if (health <= 0)
         {
@@ -111,5 +149,6 @@ public class Monster : MonoBehaviour, IHittable, IResettable
         push = 0f;
         stunnedUntil = 0f;
         flashUntil = 0f;
+        cycleStart = Time.time;
     }
 }

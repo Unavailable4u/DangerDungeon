@@ -10,6 +10,7 @@ public enum ObstacleKind { Beam, Monster, Pit, Treasure, Tunnel, Spikes }
 public class Obstacle
 {
     public string Name;
+    public int Segment;
     public ObstacleKind Kind;
     public float From;              // zone, used to blame deaths
     public float To;
@@ -88,9 +89,10 @@ public class HabitTracker : MonoBehaviour, IResettable
         needsSync = true;
     }
 
-    // Restart from the beginning: forget everything
+    // Restart from the beginning: forget everything, including the segments that will be rebuilt
     public void Clear()
     {
+        obstacles.RemoveAll(obstacle => obstacle.Segment > 1);
         records.Clear();
         IdleSeconds = 0f;
         jumpBase = player.JumpCount;
@@ -117,7 +119,7 @@ public class HabitTracker : MonoBehaviour, IResettable
 
         bool standingStill = player.Grounded && !player.Sliding && !player.Riding
                              && Mathf.Abs(player.HorizontalSpeed) < 0.5f;
-        if (standingStill && x > 2f && x < Dungeon.GateX) IdleSeconds += Time.deltaTime;
+        if (standingStill && !player.Held && x > 2f && x < Segment3.GateX) IdleSeconds += Time.deltaTime;
 
         foreach (var obstacle in obstacles)
         {
@@ -130,7 +132,7 @@ public class HabitTracker : MonoBehaviour, IResettable
                 obstacle.Attacked |= swung;
                 obstacle.Rode |= player.Riding;
                 obstacle.Stepped |= obstacle.Kind == ObstacleKind.Pit && player.Grounded
-                                    && !player.Riding && feet > 0.5f && x > 31f && x < 34f;
+                                    && !player.Riding && feet > 0.5f;   // on a stepping stone
             }
             if (!obstacle.Done) Check(obstacle, x, feet);
             else if (obstacle.Chest != null && obstacle.Chest.Opened && obstacle.Latest != null)
@@ -259,6 +261,44 @@ public class HabitTracker : MonoBehaviour, IResettable
             if (o < GameConfig.HabitMinSamples) continue;
             float share = (float)c / o;
             if (share > best)
+            {
+                best = share;
+                habit = trait;
+                chosen = c;
+                offered = o;
+            }
+        }
+        return offered > 0;
+    }
+
+    // The habit they are showing now: each trait's latest few chances, one per obstacle, so that
+    // the choice which finally got them through is the one that counts. A player who changes style
+    // is noticed quickly. On a tie, the habit that is new wins.
+    public bool TryGetRecentHabit(Choice? previous, out Choice habit, out int chosen, out int offered)
+    {
+        habit = Choice.Walk;
+        chosen = 0;
+        offered = 0;
+        float best = GameConfig.HabitShare;
+        var seen = new HashSet<Obstacle>();
+
+        foreach (var trait in Counterable)
+        {
+            seen.Clear();
+            int c = 0, o = 0;
+            for (int i = records.Count - 1; i >= 0 && o < GameConfig.HabitRecent; i--)
+            {
+                var record = records[i];
+                if (!seen.Add(record.Obstacle)) continue;
+                if (System.Array.IndexOf(record.Obstacle.Offered, trait) < 0) continue;
+                o++;
+                if (record.Choice == trait) c++;
+            }
+            if (o < GameConfig.HabitMinSamples) continue;
+
+            float share = (float)c / o;
+            bool newerTie = offered > 0 && share == best && habit == previous;
+            if (share > best || newerTie)
             {
                 best = share;
                 habit = trait;

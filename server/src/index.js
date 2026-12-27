@@ -16,8 +16,9 @@ const COUNTERABLE = ["jump", "slide", "blink", "fight"];
 const MOVES = [...COUNTERABLE, "wait", "loot", "skip", "walk"];
 const PLACES = ["beam", "monster", "pit", "treasure", "tunnel", "spikes"];
 
-// What each trap does, so the AI can talk about it
-const TRAPS = {
+// What each trap does, so the AI can talk about it. These must match Segment2.cs and Segment3.cs.
+const TRAPS = {};
+TRAPS[2] = {
   beam: {
     jump: "behind a low beam, a cracked floor falls into spikes when you land on it",
     slide: "behind a low beam, hidden spikes rise if you slide",
@@ -35,6 +36,26 @@ const TRAPS = {
     slide: "a spike pit, then hidden spikes that rise if you slide",
     blink: "a spike pit, then hidden spikes that rise if you blink",
     fight: "a spike pit, then an armoured monster",
+  },
+};
+TRAPS[3] = {
+  beam: {
+    jump: "a low beam under a ceiling of spikes: hopping it kills, sliding under is safe",
+    slide: "hidden spikes rise under a low beam if you slide",
+    blink: "past a low beam, a wide bed of hidden spikes rises if you blink",
+    fight: "past a low beam wait two armoured guards",
+  },
+  monster: {
+    jump: "two patrolling monsters under a long low ceiling full of spikes",
+    slide: "two monsters with hidden spikes between them that rise if you slide",
+    blink: "two monsters with hidden spikes between them that rise if you blink",
+    fight: "two monsters in spiked armour: hitting one while its spikes are out hurts you",
+  },
+  pit: {
+    jump: "a wide spike pit with two stones that both crumble underfoot",
+    slide: "a wide spike pit, then hidden spikes that rise if you slide",
+    blink: "a wide spike pit where spikes rise on the second stone if you blink",
+    fight: "a wide spike pit, then a monster in spiked armour",
   },
 };
 
@@ -154,7 +175,22 @@ async function readFacts(request) {
     .slice(-12)
     .map((r) => ({ place: r.place, move: r.move, died: r.died === true }));
 
+  // An older copy of the game sends no segment number: it only ever asks about segment 2
+  const segment = body.segment === 3 ? 3 : 2;
+  const since =
+    segment === 2
+      ? {}
+      : {
+          lastHabit: COUNTERABLE.includes(body.lastHabit) ? body.lastHabit : "",
+          lastTraps: (Array.isArray(body.lastTraps) ? body.lastTraps : [])
+            .filter((move) => COUNTERABLE.includes(move))
+            .slice(0, 3),
+          lastDeaths: whole(body.lastDeaths),
+        };
+
   return {
+    segment,
+    ...since,
     allowed,
     habit: allowed.includes(body.habit) ? body.habit : "",
     moves,
@@ -178,7 +214,7 @@ function providers(env) {
 }
 
 function messages(facts) {
-  const { allowed, habit, ...played } = facts;
+  const { segment, allowed, habit, ...played } = facts;
 
   let choosing = "Pick freely.";
   if (habit) {
@@ -191,7 +227,7 @@ function messages(facts) {
   const placeholders = allowed.map((move) => `{${move}}`).join(", ");
   const system = [
     "You are the Dungeon Master, the boss of a 2D platformer.",
-    "You watched the player cross the first part of your dungeon.",
+    ...watched(segment, habit),
     "Now choose which move to punish at each of three places ahead: beam, monster and pit.",
     choosing,
     `Only these moves may be punished: ${allowed.join(", ")}.`,
@@ -210,13 +246,26 @@ function messages(facts) {
   ].join("\n");
 
   const traps = {};
-  for (const [place, byMove] of Object.entries(TRAPS)) {
+  for (const [place, byMove] of Object.entries(TRAPS[segment])) {
     traps[place] = Object.fromEntries(allowed.map((move) => [move, byMove[move]]));
   }
 
   return [
     { role: "system", content: system },
     { role: "user", content: JSON.stringify({ facts: played, traps }) },
+  ];
+}
+
+// What has happened so far, in the boss's own terms
+function watched(segment, habit) {
+  if (segment === 2) return ["You watched the player cross the first part of your dungeon."];
+  return [
+    "You rebuilt the second part of your dungeon to trap the player, and they got through it.",
+    "In the facts, lastHabit is what you punished last time (empty: no clear habit),",
+    "lastTraps are the moves you set traps against, and lastDeaths is how often they died there.",
+    habit ? `Lately their habit is "${habit}".` : "Lately they have no clear habit.",
+    "Your gate line should react to that: sulk if they never died, act surprised if their",
+    "habit changed, mock them if it did not.",
   ];
 }
 

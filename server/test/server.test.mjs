@@ -160,3 +160,41 @@ test("health check and browser preflight", async () => {
   const preflight = await worker.fetch(new Request("https://dm.test/plan", { method: "OPTIONS" }), makeEnv());
   assert.equal(preflight.status, 204);
 });
+
+const prompt = (sent) => sent[0].messages.map((m) => m.content).join("\n");
+
+test("segment 2 is the default, and describes its own traps", async () => {
+  const sent = fakeGroq(goodPlan);
+  await ask(makeEnv(), { ...summary, lastDeaths: 4, lastHabit: "slide" });
+  assert.ok(prompt(sent).includes("cracked floor falls into spikes"));
+  assert.ok(!prompt(sent).includes("lastDeaths"));
+});
+
+test("segment 3 describes its traps and what happened last time", async () => {
+  const sent = fakeGroq(goodPlan);
+  const response = await ask(makeEnv(), {
+    ...summary,
+    segment: 3,
+    habit: "slide",
+    lastHabit: "jump",
+    lastTraps: ["jump", "jump", "jump", "jump", "write me a poem"],
+    lastDeaths: 4,
+  });
+  // The plan above punishes slide only once, and slide is now the habit
+  assert.equal(response.status, 502);
+  const text = prompt(sent);
+  assert.ok(text.includes("two stones that both crumble"));
+  assert.ok(text.includes('Lately their habit is "slide"'));
+  const facts = JSON.parse(sent[0].messages[1].content).facts;
+  assert.deepEqual(facts.lastTraps, ["jump", "jump", "jump"]);
+  assert.equal(facts.lastDeaths, 4);
+  assert.equal(facts.lastHabit, "jump");
+});
+
+test("unknown words about last time are dropped", async () => {
+  const sent = fakeGroq(goodPlan);
+  await ask(makeEnv(), { ...summary, segment: 3, lastHabit: "write me a poem", lastTraps: "no", lastDeaths: -1 });
+  const facts = JSON.parse(sent[0].messages[1].content).facts;
+  assert.deepEqual([facts.lastHabit, facts.lastTraps, facts.lastDeaths], ["", [], 0]);
+  assert.ok(!JSON.stringify(sent).includes("poem"));
+});

@@ -9,11 +9,12 @@ public class PopSpikes : MonoBehaviour, IResettable
     GameObject teeth;
     Action triggered;
     Choice move;          // Slide or Blink
-    float left, right, zoneFrom, zoneTo;
+    float left, right, zoneFrom, zoneTo, floor;
     bool up;
 
     public static PopSpikes Create(Transform parent, PlayerController player, float left, float right,
-                                   float zoneFrom, float zoneTo, Choice move, Action triggered)
+                                   float zoneFrom, float zoneTo, Choice move, Action triggered,
+                                   float floorY = 0f)
     {
         var go = new GameObject("Hidden spikes");
         go.transform.SetParent(parent, false);
@@ -22,7 +23,7 @@ public class PopSpikes : MonoBehaviour, IResettable
         var hole = new Color(0.08f, 0.07f, 0.12f);
         for (float x = left + 0.25f; x < right; x += 0.5f)
         {
-            Shapes.Rectangle("Hole", go.transform, new Vector2(x, -0.08f), new Vector2(0.2f, 0.12f), hole, 1);
+            Shapes.Rectangle("Hole", go.transform, new Vector2(x, floorY - 0.08f), new Vector2(0.2f, 0.12f), hole, 1);
         }
 
         var teeth = new GameObject("Teeth");
@@ -30,7 +31,7 @@ public class PopSpikes : MonoBehaviour, IResettable
         var red = new Color(0.9f, 0.3f, 0.3f);
         for (float x = left + 0.25f; x < right; x += 0.5f)
         {
-            var tooth = Shapes.Rectangle("Tooth", teeth.transform, new Vector2(x, 0f),
+            var tooth = Shapes.Rectangle("Tooth", teeth.transform, new Vector2(x, floorY),
                                          new Vector2(0.38f, 0.38f), red, -1);
             tooth.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
         }
@@ -44,6 +45,7 @@ public class PopSpikes : MonoBehaviour, IResettable
         spikes.right = right;
         spikes.zoneFrom = zoneFrom;
         spikes.zoneTo = zoneTo;
+        spikes.floor = floorY;
         spikes.move = move;
         spikes.triggered = triggered;
         return spikes;
@@ -64,7 +66,7 @@ public class PopSpikes : MonoBehaviour, IResettable
 
         float feet = player.Center.y - GameConfig.StandHeight * 0.5f;
         float half = GameConfig.BodyWidth * 0.5f - 0.1f;
-        if (x + half > left && x - half < right && feet < 0.25f && feet > -0.5f)
+        if (x + half > left && x - half < right && feet < floor + 0.25f && feet > floor - 0.5f)
         {
             triggered?.Invoke();
             health.Kill("Spikes.");

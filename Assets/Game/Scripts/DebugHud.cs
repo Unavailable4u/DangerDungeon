@@ -100,7 +100,7 @@ public class DebugHud : MonoBehaviour
     {
         const float panelWidth = 330f;
         float x = width - panelWidth - 10f;
-        Fill(new Rect(x, 56, panelWidth, 450), new Color(0f, 0f, 0f, 0.8f));
+        Fill(new Rect(x, 56, panelWidth, 478), new Color(0f, 0f, 0f, 0.8f));
 
         float y = 62f;
         void Line(string content)
@@ -109,9 +109,12 @@ public class DebugHud : MonoBehaviour
             y += 20f;
         }
 
-        Line("LAST CHOICE AT EACH OBSTACLE");
+        // Only the segment being played, so the panel stays on the screen
+        int segment = flow.Segment;
+        Line("SEGMENT " + segment + ": LAST CHOICES");
         foreach (var obstacle in tracker.Obstacles)
         {
+            if (obstacle.Segment != segment) continue;
             string last = "-";
             foreach (var record in tracker.Records)
             {
@@ -135,6 +138,9 @@ public class DebugHud : MonoBehaviour
         Line(tracker.TryGetTopHabit(out var habit, out int c, out int o)
             ? "TOP HABIT: " + habit + " (" + c + " of " + o + ")"
             : "TOP HABIT: not enough data");
+        Line(tracker.TryGetRecentHabit(null, out var lately, out int lc, out int lo)
+            ? "LATELY: " + lately + " (" + lc + " of " + lo + ")"
+            : "LATELY: no clear habit");
         Line("TRAPS: " + flow.PlanName);
         Line("AI (F2): " + flow.AiStatus);
     }

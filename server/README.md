@@ -49,10 +49,11 @@ run `npm run logs` in this folder, send the request again and read what was prin
 | Requests from everyone | 500 a day (UTC) | `DAILY_CAP` in `wrangler.jsonc` |
 | Models | `gpt-oss-20b` on both | `GROQ_MODEL`, `CF_MODEL` in `wrangler.jsonc` |
 
-One run of the game makes one request. Groq and Cloudflare also have their own free limits.
+One full run of the game makes two requests, one at each of the first two gates. Groq and Cloudflare also have their own free limits.
 When anything runs out, the game carries on with its rules.
 
-After changing `wrangler.jsonc`, run `npx wrangler deploy` again.
+After changing `wrangler.jsonc` or anything in `src`, run `npx wrangler deploy` again. The key
+stays saved.
 Setting `DAILY_CAP` to `"0"` turns the AI off for everyone.
 
 ## Test
