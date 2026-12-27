@@ -29,7 +29,15 @@ public static class Bootstrap
             Debug.LogError("DangerDungeon: no camera tagged MainCamera in the scene.");
             return;
         }
-        camera.gameObject.AddComponent<CameraFollow>().Init(camera, player.transform);
+        var follow = camera.gameObject.AddComponent<CameraFollow>();
+        follow.Init(camera, player.transform);
+
+        var recorder = root.gameObject.AddComponent<ReplayRecorder>();
+        recorder.Init(player);
+        var throne = root.gameObject.AddComponent<ThroneScene>();
+        throne.Init(camera, follow);
+        flow.SetScene(recorder, throne);
+
         root.gameObject.AddComponent<DebugHud>().Init(player, health, flow, tracker);
     }
 }

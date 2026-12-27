@@ -39,6 +39,8 @@ public class Record
     public Obstacle Obstacle;
     public Choice Choice;
     public bool Success;
+    public float Time;      // when it was decided, for the replay
+    public float MonsterX;  // where the monster was then
 }
 
 // Watches how the player gets past each obstacle. Later patches and the AI read this.
@@ -216,7 +218,14 @@ public class HabitTracker : MonoBehaviour, IResettable
 
     void Finish(Obstacle obstacle, Choice choice, bool success = true)
     {
-        var record = new Record { Obstacle = obstacle, Choice = choice, Success = success };
+        var record = new Record
+        {
+            Obstacle = obstacle,
+            Choice = choice,
+            Success = success,
+            Time = Time.time,
+            MonsterX = obstacle.Monster != null ? obstacle.Monster.X : 0f
+        };
         records.Add(record);
         obstacle.Done = true;
         obstacle.Latest = record;

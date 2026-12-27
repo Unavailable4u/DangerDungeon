@@ -31,6 +31,7 @@ public class PlayerController : MonoBehaviour
     public bool Sliding { get; private set; }
     public bool BlinkReady => !blinkUsed;
     public bool Frozen { get; private set; }
+    public bool Held { get; private set; }   // watching a cutscene
     public int Facing => facing;
     public bool Riding => ride != null;
     public float LandedAt { get; private set; } = -10f;
@@ -72,7 +73,7 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
-        if (Frozen) return;
+        if (Frozen || Held) return;
         input = PlayerInput2D.Read();
 
         if (input.Move != 0f && !Sliding) facing = input.Move > 0f ? 1 : -1;
@@ -244,6 +245,13 @@ public class PlayerController : MonoBehaviour
     }
 
     public void SetCheckpoint(Vector2 position) => checkpoint = position;
+
+    public void Hold(bool held)
+    {
+        Held = held;
+        input = new PlayerInput2D();
+        jumpBufferedUntil = -1f;
+    }
 
     public void SetVisible(bool visible)
     {

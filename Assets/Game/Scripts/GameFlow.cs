@@ -11,6 +11,8 @@ public class GameFlow : MonoBehaviour
     PlayerController player;
     PlayerHealth health;
     HabitTracker tracker;
+    ReplayRecorder recorder;
+    ThroneScene throne;
     GameObject segment;
     float diedAt;
     float startedAt;
@@ -32,6 +34,7 @@ public class GameFlow : MonoBehaviour
     public int GatesReached { get; private set; }
     public string Banner => Time.time < bannerUntil ? bannerText : null;
     public bool Dead => player != null && player.Frozen;
+    public bool InCutscene => throne != null && throne.Playing;
 
     public string CounterName =>
         GatesReached == 0 ? "not decided" : counter.HasValue ? counter.Value.ToString() : "mixed";
@@ -46,6 +49,12 @@ public class GameFlow : MonoBehaviour
     }
 
     public void Register(IResettable item) => resettables.Add(item);
+
+    public void SetScene(ReplayRecorder replay, ThroneScene scene)
+    {
+        recorder = replay;
+        throne = scene;
+    }
 
     // Things that disappear again on a full restart
     public void RegisterSegment(IResettable item) => segmentItems.Add(item);
@@ -105,6 +114,8 @@ public class GameFlow : MonoBehaviour
             return;
         }
 
+        if (InCutscene) return;
+
         // Checked by position, so a blink cannot skip over a gate
         if (GatesReached == 0 && player.Center.x >= Dungeon.GateX) ReachFirstGate();
         else if (GatesReached == 1 && player.Center.x >= Segment2.GateX) ReachSecondGate();
@@ -123,12 +134,29 @@ public class GameFlow : MonoBehaviour
             counterOffered = offered;
         }
 
+        Debug.Log(tracker.Report() + "Segment 2 counters: " + CounterName);
+
+        if (throne == null)
+        {
+            BuildSegment2();
+            return;
+        }
+
+        player.Hold(true);
+        bannerUntil = 0f;
+        var sparkTargets = new[] { new Vector2(100f, 0.5f), new Vector2(111.5f, 0.5f), new Vector2(126f, 0.8f) };
+        throne.Play(ReplayClips.Pick(tracker, recorder, counter), sparkTargets, BuildSegment2, () =>
+        {
+            player.Hold(false);
+            ShowBanner("GATE 1   The dungeon has changed.", 3f);
+        });
+    }
+
+    void BuildSegment2()
+    {
         segment = new GameObject("Segment 2");
         segment.transform.SetParent(transform, false);
         Segment2.Build(segment.transform, this, player, counter);
-
-        ShowBanner("GATE 1   The dungeon shifts...", 3f);
-        Debug.Log(tracker.Report() + "Segment 2 counters: " + CounterName);
     }
 
     void ReachSecondGate()
@@ -147,6 +175,10 @@ public class GameFlow : MonoBehaviour
         counter = null;
         bannerUntil = 0f;
         startedAt = Time.time;
+
+        if (throne != null) throne.Abort();
+        player.Hold(false);
+        if (recorder != null) recorder.Clear();
 
         segmentItems.Clear();
         if (segment != null) Destroy(segment);

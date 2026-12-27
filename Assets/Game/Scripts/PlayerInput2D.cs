@@ -9,6 +9,7 @@ public struct PlayerInput2D
     public bool DashPressed;
     public bool AttackPressed;
     public bool PanelPressed;
+    public bool SkipPressed;
     public bool ResetPressed;
 
     public static PlayerInput2D Read()
@@ -28,6 +29,8 @@ public struct PlayerInput2D
             input.ResetPressed = keys.rKey.wasPressedThisFrame;
             input.AttackPressed = keys.jKey.wasPressedThisFrame;
             input.PanelPressed = keys.f1Key.wasPressedThisFrame || keys.tabKey.wasPressedThisFrame;
+            // Not Space, so that someone mashing jump does not skip the story
+            input.SkipPressed = keys.enterKey.wasPressedThisFrame || keys.escapeKey.wasPressedThisFrame;
         }
 
         var mouse = Mouse.current;
@@ -43,6 +46,7 @@ public struct PlayerInput2D
             input.JumpPressed |= pad.buttonSouth.wasPressedThisFrame;
             input.JumpHeld |= pad.buttonSouth.isPressed;
             input.DashPressed |= pad.buttonEast.wasPressedThisFrame;
+            input.SkipPressed |= pad.startButton.wasPressedThisFrame;
             input.AttackPressed |= pad.buttonWest.wasPressedThisFrame;
         }
 

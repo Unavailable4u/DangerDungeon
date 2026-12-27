@@ -22,7 +22,7 @@ public class PlayerAttack : MonoBehaviour
     void Update()
     {
         if (swing.enabled && (Time.time >= hideAt || player.Frozen)) swing.enabled = false;
-        if (player.Frozen || player.Sliding || Time.time < nextAttackTime) return;
+        if (player.Frozen || player.Held || player.Sliding || Time.time < nextAttackTime) return;
         if (PlayerInput2D.Read().AttackPressed) Swing();
     }
 

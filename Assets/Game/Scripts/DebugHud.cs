@@ -30,6 +30,7 @@ public class DebugHud : MonoBehaviour
     void OnGUI()
     {
         if (player == null || health == null || flow == null || tracker == null) return;
+        if (flow.InCutscene) return;
 
         if (text == null)
         {
@@ -44,7 +45,7 @@ public class DebugHud : MonoBehaviour
         string state = player.Sliding ? "Sliding" : player.Grounded ? "On ground" : "In air";
         string blink = player.BlinkReady ? "ready" : "used";
 
-        GUI.Label(new Rect(12, 8, width, 24), "PATCH 05  |  A/D move   Space jump   Shift/K dash   J/click attack   R restart   F1/Tab habits");
+        GUI.Label(new Rect(12, 8, width, 24), "PATCH 06  |  A/D move   Space jump   Shift/K dash   J/click attack   R restart   F1/Tab habits");
         GUI.Label(new Rect(12, 30, width, 24), "State: " + state + "   Blink: " + blink + "   Deaths: " + flow.Deaths);
 
         for (int i = 0; i < GameConfig.MaxHealth; i++)
@@ -74,6 +75,24 @@ public class DebugHud : MonoBehaviour
         GUI.color = new Color(1f, 0.45f, 0.45f);
         GUI.Label(new Rect(width * 0.12f, 280, width * 0.76f, 90), "\"" + flow.Taunt + "\"", taunt);
         GUI.color = previous;
+        DrawBossFace(width * 0.5f, 385f);
+    }
+
+    // The one doing the talking
+    static void DrawBossFace(float x, float y)
+    {
+        var skin = new Color(0.2f, 0.12f, 0.28f);
+        var eye = new Color(1f, 0.25f, 0.25f);
+        var teeth = new Color(0.9f, 0.85f, 0.8f);
+        var gold = new Color(0.85f, 0.7f, 0.3f);
+
+        Fill(new Rect(x - 34f, y - 8f, 14f, 22f), gold);
+        Fill(new Rect(x + 20f, y - 8f, 14f, 22f), gold);
+        Fill(new Rect(x - 30f, y, 60f, 56f), skin);
+        Fill(new Rect(x - 20f, y + 16f, 14f, 8f), eye);
+        Fill(new Rect(x + 6f, y + 16f, 14f, 8f), eye);
+        Fill(new Rect(x - 16f, y + 38f, 30f, 5f), teeth);
+        Fill(new Rect(x + 12f, y + 33f, 6f, 6f), teeth);
     }
 
     void DrawPanel(float width)
