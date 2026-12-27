@@ -72,6 +72,24 @@ public static class GameConfig
     public const string AiServerUrl = "https://dangerdungeon-dm.unavailablesayad.workers.dev";
     public const float AiTimeout = 8f;             // then the rules decide
 
+    // Boss fight
+    public const int BossHealth = 24;              // flying kick 2, leg sweep 1, rolling kick 3
+    public const float BossSpeed = 2f;
+    public const float BossRestTime = 1.4f;        // between attacks
+    public const float BossDownTime = 2.2f;        // on the floor after a sweep
+    public const float BossEnragedPace = 0.8f;     // below half health: shorter warnings and rests
+    public const float BossIntroTime = 2.8f;
+    public const float GuardFavourite = 0.7f;      // how often he guards your favourite spot
+    public const float GuardTime = 3f;
+    public const float StrikeTime = 0.15f;
+    public const float ShockwaveSpeed = 11f;
+
+    // Kicks
+    public const float KickHoldTime = 0.16f;       // jump held this long is a rolling kick
+    public const float KickRange = 7f;
+    public const float FlyingKickTime = 0.18f;
+    public const float RollingKickTime = 0.5f;
+
     public const float FallResetY = -7f;
     public const float CameraSize = 6f;
 }

@@ -32,6 +32,7 @@ public class PlayerController : MonoBehaviour
     public bool BlinkReady => !blinkUsed;
     public bool Frozen { get; private set; }
     public bool Held { get; private set; }   // watching a cutscene
+    public bool Scripted { get; private set; }   // in a kick: something else is moving the body
     public int Facing => facing;
     public bool Riding => ride != null;
     public float LandedAt { get; private set; } = -10f;
@@ -73,7 +74,7 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
-        if (Frozen || Held) return;
+        if (Frozen || Held || Scripted) return;
         input = PlayerInput2D.Read();
 
         if (input.Move != 0f && !Sliding) facing = input.Move > 0f ? 1 : -1;
@@ -86,7 +87,7 @@ public class PlayerController : MonoBehaviour
 
     void FixedUpdate()
     {
-        if (Frozen) return;
+        if (Frozen || Scripted) return;
         CheckGround();
 
         if (Sliding && Time.time >= slideUntil && HasHeadroom()) EndSlide();
@@ -234,8 +235,67 @@ public class PlayerController : MonoBehaviour
         visual.transform.localPosition = new Vector3(0f, offset, 0f);
     }
 
+    // ---- Kicks ----
+
+    public void BeginMove()
+    {
+        if (Sliding) EndSlide();
+        Scripted = true;
+        Grounded = false;
+        jumpRising = false;
+        jumpBufferedUntil = coyoteUntil = -1f;
+        carriedSpeed = 0f;
+        ride = null;
+        body.linearVelocity = Vector2.zero;
+        body.bodyType = RigidbodyType2D.Kinematic;
+        body.interpolation = RigidbodyInterpolation2D.None;
+    }
+
+    public void MoveTo(Vector2 position)
+    {
+        body.position = position;
+        transform.position = position;
+    }
+
+    public void Face(int direction) => facing = direction;
+
+    // Spins the drawing only; a tucked body is a ball
+    public void SetPose(float angle, bool tucked)
+    {
+        var rotation = Quaternion.Euler(0f, 0f, angle);
+        visual.transform.localRotation = rotation;
+        visual.transform.localScale = tucked
+            ? new Vector3(1.1f, 1.1f, 1f)
+            : new Vector3(GameConfig.BodyWidth, GameConfig.StandHeight, 1f);
+        eye.localPosition = rotation * new Vector3(facing * 0.2f, tucked ? 0.3f : 0.45f, 0f);
+    }
+
+    void EndMove()
+    {
+        if (!Scripted) return;
+        Scripted = false;
+        body.bodyType = RigidbodyType2D.Dynamic;
+        body.interpolation = RigidbodyInterpolation2D.Interpolate;
+        body.linearVelocity = Vector2.zero;
+        input = new PlayerInput2D();
+        SetPose(0f, false);
+    }
+
+    // Thrown off after a kick or a bump, with steering locked for a moment
+    public void Launch(Vector2 velocity, float lockTime)
+    {
+        EndMove();
+        if (Sliding && HasHeadroom()) EndSlide();
+        knockbackUntil = Time.time + lockTime;
+        body.linearVelocity = velocity;
+        carriedSpeed = 0f;
+        jumpRising = false;
+        blinkUsed = false;
+    }
+
     public void Knockback(int direction)
     {
+        EndMove();
         if (Sliding && HasHeadroom()) EndSlide();
         knockbackUntil = Time.time + GameConfig.KnockbackTime;
         body.linearVelocity = new Vector2(direction * GameConfig.KnockbackSpeed,
@@ -262,6 +322,7 @@ public class PlayerController : MonoBehaviour
     // Used on death: stop moving and disappear
     public void Freeze()
     {
+        EndMove();
         Frozen = true;
         body.linearVelocity = Vector2.zero;
         body.simulated = false;
@@ -270,6 +331,7 @@ public class PlayerController : MonoBehaviour
 
     public void Revive(Vector2 position)
     {
+        EndMove();
         if (Sliding) EndSlide();
         checkpoint = position;
 

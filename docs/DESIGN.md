@@ -64,6 +64,18 @@ The boss is the Dungeon Master: the face of the AI.
 - **Mood:** laughs when you die, sulks when you dodge a trap, is surprised when you change style.
 - **Final fight:** he breaks the mirror, steps down and fights with counters to your habits.
 
+## Boss fight
+| You do | Kick | Result |
+|---|---|---|
+| Tap jump | Flying kick | Quick hit to his body (2) |
+| Dash on the ground | Leg sweep | He falls; the next kick gets +1 (1) |
+| Hold jump | Rolling kick | Heavy hit to his head (3) |
+
+- A jump is a kick only when you are close and facing him. Facing away, it is a plain jump.
+- He guards one spot at a time, 70% of the time the one you use most. A blocked kick does nothing.
+- His attacks warn first: shockwave (jump), blade (slide), magic bolt (move or blink).
+- Below half health his warnings and rests get shorter.
+
 ## Deaths and power
 - Every 3 deaths in a level, **both sides** get a power.
 - The boss picks one that answers your style. You pick 1 of 3.

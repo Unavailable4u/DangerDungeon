@@ -16,6 +16,7 @@ public class GameFlow : MonoBehaviour
     ReplayRecorder recorder;
     ThroneScene throne;
     AiDungeonMaster master;
+    BossFight boss;
     readonly List<GameObject> builtSegments = new List<GameObject>();
     GameObject closingWall;                             // stands where the next segment will start
     float diedAt;
@@ -105,6 +106,8 @@ public class GameFlow : MonoBehaviour
 
     string WriteTaunt()
     {
+        if (boss != null) return boss.DeathTaunt();
+
         if (Time.time - trapAt > TrapMemory)
             return GatesReached == 0 ? "The dungeon is watching." : null;
 
@@ -157,6 +160,13 @@ public class GameFlow : MonoBehaviour
 
         if (InCutscene) return;
 
+        // Editor only: F3 goes straight to the boss, for testing
+        if (input.BossTestPressed && Application.isEditor && boss == null)
+        {
+            EnterBoss();
+            return;
+        }
+
         // Checked by position, so a blink cannot skip over a gate
         if (GatesReached < Segments && player.Center.x >= GateX(GatesReached + 1)) ReachGate();
     }
@@ -174,9 +184,7 @@ public class GameFlow : MonoBehaviour
 
         if (GatesReached == Segments)
         {
-            int seconds = Mathf.RoundToInt(Time.time - startedAt);
-            ShowBanner("GATE 3   You beat it. " + seconds + " s, deaths: " + Deaths
-                       + "   R: play again", 3600f);
+            EnterBoss();
             return;
         }
 
@@ -244,6 +252,30 @@ public class GameFlow : MonoBehaviour
         });
     }
 
+    void EnterBoss()
+    {
+        GatesReached = Segments;
+        bannerUntil = 0f;
+        if (master != null) master.Cancel();
+
+        var arena = new GameObject("Boss arena");
+        arena.transform.SetParent(transform, false);
+        builtSegments.Add(arena);
+
+        player.Revive(BossFight.PlayerStart);      // also the checkpoint from now on
+        health.Restore();
+        boss = arena.AddComponent<BossFight>();
+        boss.Init(this, player, health, tracker);
+        RegisterSegment(boss);
+    }
+
+    public void BossBeaten()
+    {
+        int seconds = Mathf.RoundToInt(Time.time - startedAt);
+        ShowBanner("You beat the Dungeon Master. " + seconds + " s, deaths: " + Deaths
+                   + "   R: play again", 3600f);
+    }
+
     void BuildSegment(int number)
     {
         if (master != null) master.Cancel();   // too late to change anything now
@@ -279,6 +311,9 @@ public class GameFlow : MonoBehaviour
         if (throne != null) throne.Abort();
         player.Hold(false);
         if (recorder != null) recorder.Clear();
+
+        if (boss != null) boss.Leave();
+        boss = null;
 
         segmentItems.Clear();
         foreach (var segment in builtSegments) Destroy(segment);
