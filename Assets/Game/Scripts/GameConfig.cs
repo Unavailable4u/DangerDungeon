@@ -90,6 +90,17 @@ public static class GameConfig
     public const float FlyingKickTime = 0.18f;
     public const float RollingKickTime = 0.5f;
 
+    // Every few deaths both sides get a power
+    public const int DeathsPerTier = 3;
+    public const int MaxTiers = 3;                 // after that he swaps, and you get no more
+    public const float PowerPickDelay = 0.6f;      // so a mashed key does not choose for you
+    public const float CurseWarnTime = 0.6f;
+    public const float CurseCooldown = 2.5f;
+
+    // Rank by deaths; anything above A is B
+    public const int RankSDeaths = 2;
+    public const int RankADeaths = 5;
+
     public const float FallResetY = -7f;
     public const float CameraSize = 6f;
 }

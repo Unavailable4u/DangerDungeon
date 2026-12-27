@@ -7,6 +7,8 @@ public class PlayerHealth : MonoBehaviour
     float invulnerableUntil;
 
     public int Current { get; private set; }
+    public int Bonus { get; set; }      // Extra Heart
+    public int Max => GameConfig.MaxHealth + Bonus;
 
     public void Init(PlayerController controller, GameFlow gameFlow)
     {
@@ -17,7 +19,7 @@ public class PlayerHealth : MonoBehaviour
 
     public void Restore()
     {
-        Current = GameConfig.MaxHealth;
+        Current = Max;
         invulnerableUntil = 0f;
     }
 

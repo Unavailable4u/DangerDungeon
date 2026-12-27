@@ -15,7 +15,7 @@ public class Monster : MonoBehaviour, IHittable, IResettable
     float stunnedUntil;
     float flashUntil;
     int direction = -1;
-    int health;
+    int damageTaken;
     int maxHealth;
     Color tint;
     Action hurtPlayer;
@@ -23,6 +23,7 @@ public class Monster : MonoBehaviour, IHittable, IResettable
     GameObject spikes;
     float cycleStart;
 
+    public static bool Enraged;     // his Blood Rage; set by Powers, which also resets it
     public bool Alive => gameObject.activeSelf;
     public float X => transform.position.x;
     public bool SpikesOut => parry != null
@@ -43,7 +44,7 @@ public class Monster : MonoBehaviour, IHittable, IResettable
         monster.hurtPlayer = onHurtPlayer;
         if (armouredHealth > 0)
         {
-            monster.maxHealth = monster.health = armouredHealth;
+            monster.maxHealth = armouredHealth;
             monster.tint = new Color(0.55f, 0.55f, 0.7f); // steel plates
         }
         return monster;
@@ -61,7 +62,7 @@ public class Monster : MonoBehaviour, IHittable, IResettable
         visual = Shapes.Rectangle("Body", transform, Vector2.zero, new Vector2(0.9f, 1.2f), Normal, 3);
         Shapes.Rectangle("Eye L", transform, new Vector2(-0.2f, 0.25f), new Vector2(0.15f, 0.15f), Color.white, 4);
         Shapes.Rectangle("Eye R", transform, new Vector2(0.2f, 0.25f), new Vector2(0.15f, 0.15f), Color.white, 4);
-        maxHealth = health = GameConfig.MonsterHealth;
+        maxHealth = GameConfig.MonsterHealth;
         tint = Normal;
     }
 
@@ -89,7 +90,8 @@ public class Monster : MonoBehaviour, IHittable, IResettable
 
     void Update()
     {
-        visual.color = Time.time < flashUntil ? Color.white : tint;
+        var rage = new Color(1f, 0.55f, 0f);
+        visual.color = Time.time < flashUntil ? Color.white : Enraged ? Color.Lerp(tint, rage, 0.55f) : tint;
         if (spikes != null) spikes.SetActive(SpikesOut);
     }
 
@@ -99,7 +101,7 @@ public class Monster : MonoBehaviour, IHittable, IResettable
 
         if (Time.time >= stunnedUntil)
         {
-            position.x += direction * GameConfig.MonsterSpeed * Time.fixedDeltaTime;
+            position.x += direction * GameConfig.MonsterSpeed * (Enraged ? 1.4f : 1f) * Time.fixedDeltaTime;
             if (position.x <= left) direction = 1;
             else if (position.x >= right) direction = -1;
         }
@@ -128,8 +130,8 @@ public class Monster : MonoBehaviour, IHittable, IResettable
             return;
         }
 
-        health--;
-        if (health <= 0)
+        damageTaken++;
+        if (damageTaken >= maxHealth + (Enraged ? 1 : 0))
         {
             gameObject.SetActive(false);
             return;
@@ -144,7 +146,7 @@ public class Monster : MonoBehaviour, IHittable, IResettable
         gameObject.SetActive(true);
         transform.position = start;
         body.position = start;
-        health = maxHealth;
+        damageTaken = 0;
         direction = -1;
         push = 0f;
         stunnedUntil = 0f;

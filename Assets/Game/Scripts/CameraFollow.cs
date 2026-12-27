@@ -17,7 +17,7 @@ public class CameraFollow : MonoBehaviour
 
     void LateUpdate()
     {
-        if (target == null) return;
+        if (target == null || Time.deltaTime <= 0f) return;   // SmoothDamp breaks when paused
         transform.position = Vector3.SmoothDamp(transform.position, Goal(), ref velocity, 0.12f);
     }
 

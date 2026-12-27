@@ -80,6 +80,9 @@ The boss is the Dungeon Master: the face of the AI.
 - Every 3 deaths in a level, **both sides** get a power.
 - The boss picks one that answers your style. You pick 1 of 3.
 - At most 3 tiers. After that the boss swaps powers instead of stacking them.
+- Your powers: Extra Heart, Double Jump, Twin Blink, Iron Boots, Long Blade.
+- His powers: Storm Step (answers jumping), Ember Trail (sliding), Snare (blinking), Blood Rage
+  (fighting). The first three flash a warning before they strike.
 - Fewer deaths earns a better rank. Starting values: S 0-2, A 3-5, B 6 or more.
 
 ## No accounts, no saves

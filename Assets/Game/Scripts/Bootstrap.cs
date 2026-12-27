@@ -11,6 +11,7 @@ public static class Bootstrap
     {
         if (SceneManager.GetActiveScene().name != GameSceneName) return;
 
+        Time.timeScale = 1f;    // in case Play was stopped on the power screen
         var root = new GameObject("Game").transform;
         var player = PlayerController.Create(root, Dungeon.StartPosition);
         var flow = root.gameObject.AddComponent<GameFlow>();
@@ -21,6 +22,12 @@ public static class Bootstrap
         var tracker = root.gameObject.AddComponent<HabitTracker>();
         tracker.Init(player, attack);
         flow.Init(player, health, tracker);
+        var powers = root.gameObject.AddComponent<Powers>();
+        powers.Init(player, health, attack, tracker, flow);
+        flow.SetPowers(powers);
+        var curses = root.gameObject.AddComponent<CurseStrikes>();
+        curses.Init(player, health, flow, powers);
+        flow.Register(curses);
         Dungeon.Build(root, flow, tracker);
 
         var camera = Camera.main;

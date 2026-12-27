@@ -159,7 +159,7 @@ public class BossFight : MonoBehaviour, IResettable
 
     void Update()
     {
-        if (player.Frozen) return;      // the death screen is up
+        if (player.Frozen || Time.timeScale == 0f) return;     // death screen or power screen
 
         Paint();
         if (state == State.Intro)
@@ -307,7 +307,8 @@ public class BossFight : MonoBehaviour, IResettable
         }
 
         bool wasEnraged = Enraged;
-        life = Mathf.Max(0, life - Damage[index] - (down ? 1 : 0));
+        int boots = flow.Powers.Has(Boon.IronBoots) ? 1 : 0;
+        life = Mathf.Max(0, life - Damage[index] - boots - (down ? 1 : 0));
         flashUntil = Time.time + 0.15f;
         shakeUntil = Time.time + (type == Kick.Rolling ? 0.25f : 0.1f);
         guardUntil = Time.time + 0.45f;
@@ -371,10 +372,11 @@ public class BossFight : MonoBehaviour, IResettable
                 break;
 
             case State.Strike:
-                if (attack != Attack.Shockwave && Touches(strike)) Hurt(strike.transform.position.x);
+                if (attack != Attack.Shockwave && player.Touches(strike)) Hurt(strike.transform.position.x);
                 if (t < GameConfig.StrikeTime) return;
                 strike.enabled = false;
-                idleFor = GameConfig.BossRestTime * Pace;
+                idleFor = GameConfig.BossRestTime * Pace
+                        * (flow.Powers.Has(Curse.BloodRage) ? 0.7f : 1f);
                 Enter(State.Idle);
                 break;
 
@@ -470,21 +472,11 @@ public class BossFight : MonoBehaviour, IResettable
             wave.X += wave.Direction * GameConfig.ShockwaveSpeed * Time.deltaTime;
             wave.Sprite.transform.position = new Vector2(wave.X, 0.4f);
 
-            if (Touches(wave.Sprite)) Hurt(wave.X);
+            if (player.Touches(wave.Sprite)) Hurt(wave.X);
             if (wave.X > Left && wave.X < Right) continue;
             Destroy(wave.Sprite.gameObject);
             waves.RemoveAt(i);
         }
-    }
-
-    bool Touches(SpriteRenderer area)
-    {
-        Vector2 center = area.transform.position;
-        Vector2 size = area.transform.localScale;
-        float bottom = player.Center.y - GameConfig.StandHeight * 0.5f;
-        float top = bottom + (player.Sliding ? GameConfig.SlideHeight : GameConfig.StandHeight);
-        return Mathf.Abs(player.Center.x - center.x) < (size.x + GameConfig.BodyWidth) * 0.5f
-               && bottom < center.y + size.y * 0.5f && top > center.y - size.y * 0.5f;
     }
 
     void Hurt(float fromX)

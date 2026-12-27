@@ -17,6 +17,7 @@ public class GameFlow : MonoBehaviour
     ThroneScene throne;
     AiDungeonMaster master;
     BossFight boss;
+    Powers powers;
     readonly List<GameObject> builtSegments = new List<GameObject>();
     GameObject closingWall;                             // stands where the next segment will start
     float diedAt;
@@ -39,6 +40,10 @@ public class GameFlow : MonoBehaviour
     int trapDeaths;
 
     public int Deaths { get; private set; }
+    public Powers Powers => powers;
+    public bool Won { get; private set; }
+    public int WinSeconds { get; private set; }
+    public string Rank => Deaths <= GameConfig.RankSDeaths ? "S" : Deaths <= GameConfig.RankADeaths ? "A" : "B";
     public string DeathCause { get; private set; }
     public string Taunt { get; private set; }
     public int GatesReached { get; private set; }
@@ -75,6 +80,8 @@ public class GameFlow : MonoBehaviour
         master = dungeonMaster;
     }
 
+    public void SetPowers(Powers all) => powers = all;
+
     // Things that disappear again on a full restart
     public void RegisterSegment(IResettable item) => segmentItems.Add(item);
 
@@ -106,6 +113,9 @@ public class GameFlow : MonoBehaviour
 
     string WriteTaunt()
     {
+        var cursed = powers.TauntFor(DeathCause);
+        if (cursed != null) return cursed;
+
         if (boss != null) return boss.DeathTaunt();
 
         if (Time.time - trapAt > TrapMemory)
@@ -147,6 +157,8 @@ public class GameFlow : MonoBehaviour
             return;
         }
 
+        if (powers.Choosing) return;
+
         if (Dead)
         {
             float waited = Time.time - diedAt;
@@ -154,11 +166,22 @@ public class GameFlow : MonoBehaviour
             float delay = taunting ? GameConfig.TauntTime : GameConfig.RespawnDelay;
             float skipAfter = taunting ? GameConfig.TauntSkipAfter : GameConfig.RespawnSkipAfter;
             bool skip = input.JumpPressed && waited >= skipAfter;
-            if (skip || waited >= delay) Respawn(player.Checkpoint);
+            if (skip || waited >= delay)
+            {
+                Respawn(player.Checkpoint);
+                powers.AfterDeath(Deaths, boss != null);
+            }
             return;
         }
 
         if (InCutscene) return;
+
+        // Editor only: F4 gives the next power tier at once, for testing
+        if (input.PowerTestPressed && Application.isEditor && !player.Held)
+        {
+            powers.Grant(boss != null);
+            return;
+        }
 
         // Editor only: F3 goes straight to the boss, for testing
         if (input.BossTestPressed && Application.isEditor && boss == null)
@@ -271,9 +294,9 @@ public class GameFlow : MonoBehaviour
 
     public void BossBeaten()
     {
-        int seconds = Mathf.RoundToInt(Time.time - startedAt);
-        ShowBanner("You beat the Dungeon Master. " + seconds + " s, deaths: " + Deaths
-                   + "   R: play again", 3600f);
+        WinSeconds = Mathf.RoundToInt(Time.time - startedAt);
+        Won = true;         // Powers draws the result card
+        bannerUntil = 0f;
     }
 
     void BuildSegment(int number)
@@ -314,6 +337,8 @@ public class GameFlow : MonoBehaviour
 
         if (boss != null) boss.Leave();
         boss = null;
+        Won = false;
+        powers.Clear();
 
         segmentItems.Clear();
         foreach (var segment in builtSegments) Destroy(segment);

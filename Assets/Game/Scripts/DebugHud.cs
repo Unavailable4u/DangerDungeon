@@ -47,13 +47,18 @@ public class DebugHud : MonoBehaviour
 
         GUI.Label(new Rect(12, 8, width, 24), "A/D move   Space jump   Shift/K dash   J/click attack   R restart");
         string debug = showPanel ? "   State: " + state + "   Blink: " + blink : "";
-        GUI.Label(new Rect(12, 30, width, 24), "Deaths: " + flow.Deaths + debug);
+        GUI.Label(new Rect(12, 30, width, 24), "Deaths: " + flow.Deaths + "   Rank: " + flow.Rank + debug);
 
-        for (int i = 0; i < GameConfig.MaxHealth; i++)
+        for (int i = 0; i < health.Max; i++)
         {
             Fill(new Rect(12 + i * 26, 58, 20, 20),
                  i < health.Current ? new Color(0.95f, 0.25f, 0.35f) : new Color(0.3f, 0.3f, 0.35f));
         }
+
+        // Top right, clear of the boss bar and the banners
+        var right = new GUIStyle(text) { fontSize = 13, alignment = TextAnchor.UpperRight };
+        if (flow.Powers.Yours != null) GUI.Label(new Rect(0, 8, width - 12, 22), "Yours: " + flow.Powers.Yours, right);
+        if (flow.Powers.His != null) GUI.Label(new Rect(0, 28, width - 12, 22), "His: " + flow.Powers.His, right);
 
         if (showPanel) DrawPanel(width);
 

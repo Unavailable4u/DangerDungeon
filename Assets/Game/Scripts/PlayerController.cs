@@ -20,7 +20,8 @@ public class PlayerController : MonoBehaviour
     float slideUntil;
     float knockbackUntil;
     bool jumpRising;
-    bool blinkUsed;
+    int blinksUsed;
+    bool airJumpUsed;
     int facing = 1;
     Vector2 checkpoint;
     MovingPlatform ride;
@@ -29,7 +30,10 @@ public class PlayerController : MonoBehaviour
 
     public bool Grounded { get; private set; }
     public bool Sliding { get; private set; }
-    public bool BlinkReady => !blinkUsed;
+    public bool BlinkReady => blinksUsed < MaxBlinks;
+    public bool HasBlinked => blinksUsed > 0;       // since last on the ground
+    public int MaxBlinks { get; set; } = 1;
+    public bool DoubleJump { get; set; }
     public bool Frozen { get; private set; }
     public bool Held { get; private set; }   // watching a cutscene
     public bool Scripted { get; private set; }   // in a kick: something else is moving the body
@@ -141,12 +145,16 @@ public class PlayerController : MonoBehaviour
         if (airSince >= 0f && Time.time - airSince > 0.1f) LandedAt = Time.time;
         airSince = -1f;
         coyoteUntil = Time.time + GameConfig.CoyoteTime;
-        blinkUsed = false;
+        blinksUsed = 0;
+        airJumpUsed = false;
     }
 
     void TryJump()
     {
-        if (Time.time > jumpBufferedUntil || Time.time > coyoteUntil) return;
+        if (Time.time > jumpBufferedUntil) return;
+        bool fromGround = Time.time <= coyoteUntil;
+        // Near the floor the press is kept for the landing, not spent on the air jump
+        if (!fromGround && (!DoubleJump || airJumpUsed || Sliding || LandingSoon())) return;
         if (Sliding)
         {
             if (!HasHeadroom()) return;
@@ -158,10 +166,30 @@ public class PlayerController : MonoBehaviour
         velocity.y = Mathf.Sqrt(2f * gravity * GameConfig.JumpHeight);
         body.linearVelocity = velocity;
 
+        if (!fromGround) airJumpUsed = true;
         JumpCount++;
         jumpRising = true;
         jumpBufferedUntil = -1f;
         coyoteUntil = -1f;
+    }
+
+    bool LandingSoon()
+    {
+        if (body.linearVelocity.y >= 0f) return false;
+        var feet = body.position + Vector2.down * (GameConfig.StandHeight * 0.5f - 0.1f);
+        var size = new Vector2(GameConfig.BodyWidth - 0.1f, 0.1f);
+        return Physics2D.BoxCast(feet, size, 0f, Vector2.down, 0.7f, Physics2D.DefaultRaycastLayers).collider != null;
+    }
+
+    // Is any part of the body inside this rectangle?
+    public bool Touches(SpriteRenderer area)
+    {
+        Vector2 center = area.transform.position;
+        Vector2 size = area.transform.localScale;
+        float bottom = body.position.y - GameConfig.StandHeight * 0.5f;
+        float top = bottom + (Sliding ? GameConfig.SlideHeight : GameConfig.StandHeight);
+        return Mathf.Abs(body.position.x - center.x) < (size.x + GameConfig.BodyWidth) * 0.5f
+               && bottom < center.y + size.y * 0.5f && top > center.y - size.y * 0.5f;
     }
 
     void Dash()
@@ -177,7 +205,7 @@ public class PlayerController : MonoBehaviour
         }
         else
         {
-            if (blinkUsed) return;
+            if (!BlinkReady) return;
             Blink();
         }
         nextDashTime = Time.time + GameConfig.DashCooldown;
@@ -204,7 +232,7 @@ public class PlayerController : MonoBehaviour
 
         carriedSpeed = 0f;
         BlinkCount++;
-        blinkUsed = true;
+        blinksUsed++;
         jumpRising = false;
     }
 
@@ -290,7 +318,7 @@ public class PlayerController : MonoBehaviour
         body.linearVelocity = velocity;
         carriedSpeed = 0f;
         jumpRising = false;
-        blinkUsed = false;
+        blinksUsed = 0;
     }
 
     public void Knockback(int direction)
@@ -349,7 +377,8 @@ public class PlayerController : MonoBehaviour
         airSince = -1f;
         LandedAt = -10f;
         jumpRising = false;
-        blinkUsed = false;
+        blinksUsed = 0;
+        airJumpUsed = false;
         Frozen = false;
         SetVisible(true);
     }

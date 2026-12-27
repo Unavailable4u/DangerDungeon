@@ -128,7 +128,7 @@ public class HabitTracker : MonoBehaviour, IResettable
                 obstacle.Entered |= x < obstacle.Line;
                 obstacle.Jumped |= !player.Grounded && !player.Riding && feet > 0.3f;
                 obstacle.Slid |= player.Sliding;
-                obstacle.Blinked |= !player.BlinkReady;
+                obstacle.Blinked |= player.HasBlinked;
                 obstacle.Attacked |= swung;
                 obstacle.Rode |= player.Riding;
                 obstacle.Stepped |= obstacle.Kind == ObstacleKind.Pit && player.Grounded
@@ -153,7 +153,7 @@ public class HabitTracker : MonoBehaviour, IResettable
                 if (!crossed) return;
                 float top = obstacle.Kind == ObstacleKind.Beam ? 2f : 2.2f;
                 if (obstacle.Monster != null && !obstacle.Monster.Alive) Finish(obstacle, Choice.Fight);
-                else if (!player.BlinkReady) Finish(obstacle, Choice.Blink);
+                else if (player.HasBlinked) Finish(obstacle, Choice.Blink);
                 else if (feet >= top) Finish(obstacle, Choice.Jump);
                 else if (player.Sliding) Finish(obstacle, Choice.Slide);
                 else Finish(obstacle, Choice.Walk);
@@ -170,7 +170,7 @@ public class HabitTracker : MonoBehaviour, IResettable
                 obstacle.PreviousGap = gap;
                 if (!passed) return;
                 if (player.Sliding) Finish(obstacle, Choice.Slide);
-                else if (!player.BlinkReady) Finish(obstacle, Choice.Blink);
+                else if (player.HasBlinked) Finish(obstacle, Choice.Blink);
                 else if (!player.Grounded) Finish(obstacle, Choice.Jump);
                 else Finish(obstacle, Choice.Walk);
                 break;
@@ -190,7 +190,7 @@ public class HabitTracker : MonoBehaviour, IResettable
 
             case ObstacleKind.Spikes:
                 if (!crossed) return;
-                Finish(obstacle, player.BlinkReady ? Choice.Jump : Choice.Blink);
+                Finish(obstacle, player.HasBlinked ? Choice.Blink : Choice.Jump);
                 break;
         }
     }
