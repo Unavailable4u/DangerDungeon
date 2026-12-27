@@ -63,7 +63,7 @@ public static class GameConfig
 
     // AI Dungeon Master. Paste your Worker's address between the quotes (see server/README.md).
     // Left empty, the game runs on its rules alone.
-    public const string AiServerUrl = "";
+    public const string AiServerUrl = "https://dangerdungeon-dm.unavailablesayad.workers.dev";
     public const float AiTimeout = 8f;             // then the rules decide
 
     public const float FallResetY = -7f;
