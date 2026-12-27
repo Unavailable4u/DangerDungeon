@@ -54,6 +54,13 @@ public static class GameConfig
     public const int HabitMinSamples = 3;
     public const float HabitShare = 0.5f;
 
+    // Armoured monster (answer to a fighting habit)
+    public const int ArmouredHealth = 4;
+
+    // Longer death screen when the dungeon has something to say
+    public const float TauntTime = 2.4f;
+    public const float TauntSkipAfter = 0.9f;
+
     public const float FallResetY = -7f;
     public const float CameraSize = 6f;
 }

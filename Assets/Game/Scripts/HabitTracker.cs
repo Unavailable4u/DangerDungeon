@@ -47,6 +47,8 @@ public class HabitTracker : MonoBehaviour, IResettable
     public static readonly Choice[] Traits =
         { Choice.Jump, Choice.Slide, Choice.Blink, Choice.Fight, Choice.Wait, Choice.Loot };
 
+    static readonly Choice[] Counterable = { Choice.Jump, Choice.Slide, Choice.Blink, Choice.Fight };
+
     readonly List<Obstacle> obstacles = new List<Obstacle>();
     readonly List<Record> records = new List<Record>();
 
@@ -242,7 +244,7 @@ public class HabitTracker : MonoBehaviour, IResettable
         offered = 0;
         float best = GameConfig.HabitShare;
 
-        foreach (var trait in Traits)
+        foreach (var trait in Counterable)
         {
             Count(trait, out int c, out int o);
             if (o < GameConfig.HabitMinSamples) continue;

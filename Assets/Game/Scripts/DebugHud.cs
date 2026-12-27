@@ -44,7 +44,7 @@ public class DebugHud : MonoBehaviour
         string state = player.Sliding ? "Sliding" : player.Grounded ? "On ground" : "In air";
         string blink = player.BlinkReady ? "ready" : "used";
 
-        GUI.Label(new Rect(12, 8, width, 24), "PATCH 04  |  A/D move   Space jump   Shift/K dash   J/click attack   R restart   F1/Tab habits");
+        GUI.Label(new Rect(12, 8, width, 24), "PATCH 05  |  A/D move   Space jump   Shift/K dash   J/click attack   R restart   F1/Tab habits");
         GUI.Label(new Rect(12, 30, width, 24), "State: " + state + "   Blink: " + blink + "   Deaths: " + flow.Deaths);
 
         for (int i = 0; i < GameConfig.MaxHealth; i++)
@@ -64,9 +64,16 @@ public class DebugHud : MonoBehaviour
         if (!flow.Dead) return;
 
         Fill(new Rect(0, 0, width, ReferenceHeight), new Color(0f, 0f, 0f, 0.6f));
-        GUI.Label(new Rect(0, 190, width, 70), "YOU DIED", title);
+        GUI.Label(new Rect(0, 150, width, 70), "YOU DIED", title);
         var centered = new GUIStyle(text) { alignment = TextAnchor.MiddleCenter };
-        GUI.Label(new Rect(0, 265, width, 28), flow.DeathCause + "   Deaths: " + flow.Deaths, centered);
+        GUI.Label(new Rect(0, 222, width, 28), flow.DeathCause + "   Deaths: " + flow.Deaths, centered);
+
+        if (flow.Taunt == null) return;
+        var taunt = new GUIStyle(text) { fontSize = 26, alignment = TextAnchor.MiddleCenter, wordWrap = true };
+        var previous = GUI.color;
+        GUI.color = new Color(1f, 0.45f, 0.45f);
+        GUI.Label(new Rect(width * 0.12f, 280, width * 0.76f, 90), "\"" + flow.Taunt + "\"", taunt);
+        GUI.color = previous;
     }
 
     void DrawPanel(float width)
@@ -108,6 +115,7 @@ public class DebugHud : MonoBehaviour
         Line(tracker.TryGetTopHabit(out var habit, out int c, out int o)
             ? "TOP HABIT: " + habit + " (" + c + " of " + o + ")"
             : "TOP HABIT: not enough data");
+        Line("SEGMENT 2 COUNTERS: " + flow.CounterName);
     }
 
     static void Fill(Rect area, Color color)

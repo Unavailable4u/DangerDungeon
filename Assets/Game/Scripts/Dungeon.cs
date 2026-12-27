@@ -15,7 +15,6 @@ public static class Dungeon
         Block(root, "Left wall", -7f, -6f, -5f, 12f, Stone);
         Block(root, "Floor A", -6f, 28f, -5f, 0f, Stone);
         Block(root, "Floor B", 36f, 90f, -5f, 0f, Stone);
-        Block(root, "Right wall", 90f, 91f, -5f, 12f, Stone);
 
         // 1. Low beam: slide under it, or jump onto it
         Block(root, "Low beam", 8f, 10.5f, 1f, 2.2f, Ledge);
@@ -52,11 +51,15 @@ public static class Dungeon
         Spikes.Create(root, 64f, 67.5f, 0f);
         Watch(tracker, "6 Spikes", ObstacleKind.Spikes, 62f, 69f, 65.75f, Choice.Jump, Choice.Blink);
 
-        // Gate
+        Gate(root, GateX);
+    }
+
+    public static void Gate(Transform root, float x)
+    {
         var gold = new Color(0.85f, 0.7f, 0.3f);
-        Shapes.Rectangle("Gate post left", root, new Vector2(GateX - 1.2f, 1.75f), new Vector2(0.4f, 3.5f), gold, -2);
-        Shapes.Rectangle("Gate post right", root, new Vector2(GateX + 1.2f, 1.75f), new Vector2(0.4f, 3.5f), gold, -2);
-        Shapes.Rectangle("Gate top", root, new Vector2(GateX, 3.75f), new Vector2(3.2f, 0.5f), gold, -2);
+        Shapes.Rectangle("Gate post left", root, new Vector2(x - 1.2f, 1.75f), new Vector2(0.4f, 3.5f), gold, -2);
+        Shapes.Rectangle("Gate post right", root, new Vector2(x + 1.2f, 1.75f), new Vector2(0.4f, 3.5f), gold, -2);
+        Shapes.Rectangle("Gate top", root, new Vector2(x, 3.75f), new Vector2(3.2f, 0.5f), gold, -2);
     }
 
     static Obstacle Watch(HabitTracker tracker, string name, ObstacleKind kind,
@@ -70,7 +73,7 @@ public static class Dungeon
         return obstacle;
     }
 
-    static void Block(Transform root, string name, float left, float right,
+    public static void Block(Transform root, string name, float left, float right,
                       float bottom, float top, Color color)
     {
         var position = new Vector2((left + right) * 0.5f, (bottom + top) * 0.5f);

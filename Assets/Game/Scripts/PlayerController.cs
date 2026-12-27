@@ -25,6 +25,7 @@ public class PlayerController : MonoBehaviour
     Vector2 checkpoint;
     MovingPlatform ride;
     float carriedSpeed;
+    float airSince = -1f;
 
     public bool Grounded { get; private set; }
     public bool Sliding { get; private set; }
@@ -32,6 +33,7 @@ public class PlayerController : MonoBehaviour
     public bool Frozen { get; private set; }
     public int Facing => facing;
     public bool Riding => ride != null;
+    public float LandedAt { get; private set; } = -10f;
     public float HorizontalSpeed => body.linearVelocity.x;
     public int JumpCount { get; private set; }
     public int SlideCount { get; private set; }
@@ -129,7 +131,13 @@ public class PlayerController : MonoBehaviour
         Grounded = body.linearVelocity.y <= 0.1f && under != null;
         ride = Grounded ? under.GetComponent<MovingPlatform>() : null;
 
-        if (!Grounded) return;
+        if (!Grounded)
+        {
+            if (airSince < 0f) airSince = Time.time;
+            return;
+        }
+        if (airSince >= 0f && Time.time - airSince > 0.1f) LandedAt = Time.time;
+        airSince = -1f;
         coyoteUntil = Time.time + GameConfig.CoyoteTime;
         blinkUsed = false;
     }
@@ -216,7 +224,10 @@ public class PlayerController : MonoBehaviour
     void SetHeight(float height)
     {
         float offset = (height - GameConfig.StandHeight) * 0.5f;
-        box.size = new Vector2(GameConfig.BodyWidth, height);
+        // Slightly rounded corners stop the body snagging where two floor pieces meet
+        const float corner = 0.04f;
+        box.edgeRadius = corner;
+        box.size = new Vector2(GameConfig.BodyWidth - corner * 2f, height - corner * 2f);
         box.offset = new Vector2(0f, offset);
         visual.transform.localScale = new Vector3(GameConfig.BodyWidth, height, 1f);
         visual.transform.localPosition = new Vector3(0f, offset, 0f);
@@ -265,6 +276,8 @@ public class PlayerController : MonoBehaviour
         knockbackUntil = 0f;
         carriedSpeed = 0f;
         ride = null;
+        airSince = -1f;
+        LandedAt = -10f;
         jumpRising = false;
         blinkUsed = false;
         Frozen = false;

@@ -1,24 +1,40 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Death, respawn, restart and the gate.
+// Death, respawn, restart, the gates and what the dungeon does between them.
 public class GameFlow : MonoBehaviour
 {
+    const float TrapMemory = 2.5f;
+
     readonly List<IResettable> resettables = new List<IResettable>();
+    readonly List<IResettable> segmentItems = new List<IResettable>();
     PlayerController player;
     PlayerHealth health;
     HabitTracker tracker;
+    GameObject segment;
     float diedAt;
     float startedAt;
     float bannerUntil;
+    string bannerText;
+
+    // What gate 1 learned
+    Choice? counter;
+    int counterChosen;
+    int counterOffered;
+
+    Choice trapMove;
+    float trapAt = -10f;
+    int trapDeaths;
 
     public int Deaths { get; private set; }
     public string DeathCause { get; private set; }
-    public bool GateReached { get; private set; }
+    public string Taunt { get; private set; }
+    public int GatesReached { get; private set; }
     public string Banner => Time.time < bannerUntil ? bannerText : null;
     public bool Dead => player != null && player.Frozen;
 
-    string bannerText;
+    public string CounterName =>
+        GatesReached == 0 ? "not decided" : counter.HasValue ? counter.Value.ToString() : "mixed";
 
     public void Init(PlayerController controller, PlayerHealth playerHealth, HabitTracker habits)
     {
@@ -31,13 +47,35 @@ public class GameFlow : MonoBehaviour
 
     public void Register(IResettable item) => resettables.Add(item);
 
+    // Things that disappear again on a full restart
+    public void RegisterSegment(IResettable item) => segmentItems.Add(item);
+
+    // A trap built to punish this move has just gone off
+    public void MarkTrap(Choice move)
+    {
+        trapMove = move;
+        trapAt = Time.time;
+    }
+
     public void PlayerDied(string cause)
     {
         Deaths++;
         DeathCause = cause;
         diedAt = Time.time;
+        Taunt = WriteTaunt();
         tracker.PlayerDied();
         player.Freeze();
+    }
+
+    string WriteTaunt()
+    {
+        if (Time.time - trapAt > TrapMemory)
+            return GatesReached == 0 ? "The dungeon is watching." : null;
+
+        if (counter.HasValue && counter.Value == trapMove)
+            return Taunts.ForHabit(trapMove, counterChosen, counterOffered, trapDeaths++);
+
+        return Taunts.ForMove(trapMove);
     }
 
     public void OpenedChest()
@@ -59,30 +97,60 @@ public class GameFlow : MonoBehaviour
         if (Dead)
         {
             float waited = Time.time - diedAt;
-            bool skip = input.JumpPressed && waited >= GameConfig.RespawnSkipAfter;
-            if (skip || waited >= GameConfig.RespawnDelay) Respawn(player.Checkpoint);
+            bool taunting = Taunt != null && GatesReached > 0;
+            float delay = taunting ? GameConfig.TauntTime : GameConfig.RespawnDelay;
+            float skipAfter = taunting ? GameConfig.TauntSkipAfter : GameConfig.RespawnSkipAfter;
+            bool skip = input.JumpPressed && waited >= skipAfter;
+            if (skip || waited >= delay) Respawn(player.Checkpoint);
             return;
         }
 
-        // Checked by position, so a blink cannot skip over the gate
-        if (!GateReached && player.Center.x >= Dungeon.GateX) ReachGate();
+        // Checked by position, so a blink cannot skip over a gate
+        if (GatesReached == 0 && player.Center.x >= Dungeon.GateX) ReachFirstGate();
+        else if (GatesReached == 1 && player.Center.x >= Segment2.GateX) ReachSecondGate();
     }
 
-    void ReachGate()
+    void ReachFirstGate()
     {
-        GateReached = true;
+        GatesReached = 1;
         player.SetCheckpoint(new Vector2(Dungeon.GateX, Dungeon.StartPosition.y));
+
+        counter = null;
+        if (tracker.TryGetTopHabit(out var habit, out int chosen, out int offered))
+        {
+            counter = habit;
+            counterChosen = chosen;
+            counterOffered = offered;
+        }
+
+        segment = new GameObject("Segment 2");
+        segment.transform.SetParent(transform, false);
+        Segment2.Build(segment.transform, this, player, counter);
+
+        ShowBanner("GATE 1   The dungeon shifts...", 3f);
+        Debug.Log(tracker.Report() + "Segment 2 counters: " + CounterName);
+    }
+
+    void ReachSecondGate()
+    {
+        GatesReached = 2;
+        player.SetCheckpoint(new Vector2(Segment2.GateX, Dungeon.StartPosition.y));
         int seconds = Mathf.RoundToInt(Time.time - startedAt);
-        ShowBanner("GATE 1 REACHED   " + seconds + " s, deaths: " + Deaths, 4f);
-        Debug.Log(tracker.Report());
+        ShowBanner("GATE 2 REACHED   " + seconds + " s, deaths: " + Deaths, 6f);
     }
 
     void Restart()
     {
         Deaths = 0;
-        GateReached = false;
+        GatesReached = 0;
+        trapDeaths = 0;
+        counter = null;
         bannerUntil = 0f;
         startedAt = Time.time;
+
+        segmentItems.Clear();
+        if (segment != null) Destroy(segment);
+
         tracker.Clear();
         Respawn(Dungeon.StartPosition);
     }
@@ -96,6 +164,8 @@ public class GameFlow : MonoBehaviour
     void Respawn(Vector2 position)
     {
         foreach (var item in resettables) item.ResetState();
+        foreach (var item in segmentItems) item.ResetState();
+        trapAt = -10f;
         health.Restore();
         player.Revive(position);
     }
