@@ -31,6 +31,11 @@ public class PlayerController : MonoBehaviour
     public bool BlinkReady => !blinkUsed;
     public bool Frozen { get; private set; }
     public int Facing => facing;
+    public bool Riding => ride != null;
+    public float HorizontalSpeed => body.linearVelocity.x;
+    public int JumpCount { get; private set; }
+    public int SlideCount { get; private set; }
+    public int BlinkCount { get; private set; }
     public Vector2 Center => body.position;
     public Vector2 Checkpoint => checkpoint;
 
@@ -143,6 +148,7 @@ public class PlayerController : MonoBehaviour
         velocity.y = Mathf.Sqrt(2f * gravity * GameConfig.JumpHeight);
         body.linearVelocity = velocity;
 
+        JumpCount++;
         jumpRising = true;
         jumpBufferedUntil = -1f;
         coyoteUntil = -1f;
@@ -155,6 +161,7 @@ public class PlayerController : MonoBehaviour
         if (Grounded)
         {
             Sliding = true;
+            SlideCount++;
             slideUntil = Time.time + GameConfig.SlideDuration;
             SetHeight(GameConfig.SlideHeight);
         }
@@ -186,6 +193,7 @@ public class PlayerController : MonoBehaviour
         body.linearVelocity = new Vector2(facing * GameConfig.RunSpeed, 0f);
 
         carriedSpeed = 0f;
+        BlinkCount++;
         blinkUsed = true;
         jumpRising = false;
     }

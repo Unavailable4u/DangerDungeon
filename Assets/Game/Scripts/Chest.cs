@@ -9,7 +9,8 @@ public class Chest : MonoBehaviour, IHittable, IResettable
     GameFlow flow;
     SpriteRenderer box;
     SpriteRenderer latch;
-    bool opened;
+
+    public bool Opened { get; private set; }
 
     public static Chest Create(Transform parent, Vector2 position, GameFlow gameFlow)
     {
@@ -31,8 +32,8 @@ public class Chest : MonoBehaviour, IHittable, IResettable
 
     public void Hit(int fromDirection)
     {
-        if (opened) return;
-        opened = true;
+        if (Opened) return;
+        Opened = true;
         box.color = Open;
         latch.enabled = false;
         flow.OpenedChest();
@@ -40,7 +41,7 @@ public class Chest : MonoBehaviour, IHittable, IResettable
 
     public void ResetState()
     {
-        opened = false;
+        Opened = false;
         box.color = Closed;
         latch.enabled = true;
     }

@@ -16,6 +16,9 @@ public class Monster : MonoBehaviour, IHittable, IResettable
     int direction = -1;
     int health;
 
+    public bool Alive => gameObject.activeSelf;
+    public float X => transform.position.x;
+
     public static Monster Create(Transform parent, float leftX, float rightX)
     {
         var go = new GameObject("Monster") { layer = PlayerController.ActorLayer };

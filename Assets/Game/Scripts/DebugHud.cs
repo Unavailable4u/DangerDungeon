@@ -8,19 +8,28 @@ public class DebugHud : MonoBehaviour
     PlayerController player;
     PlayerHealth health;
     GameFlow flow;
+    HabitTracker tracker;
+    bool showPanel;
     GUIStyle text;
     GUIStyle title;
 
-    public void Init(PlayerController controller, PlayerHealth playerHealth, GameFlow gameFlow)
+    public void Init(PlayerController controller, PlayerHealth playerHealth, GameFlow gameFlow,
+                     HabitTracker habits)
     {
         player = controller;
         health = playerHealth;
         flow = gameFlow;
+        tracker = habits;
+    }
+
+    void Update()
+    {
+        if (PlayerInput2D.Read().PanelPressed) showPanel = !showPanel;
     }
 
     void OnGUI()
     {
-        if (player == null || health == null || flow == null) return;
+        if (player == null || health == null || flow == null || tracker == null) return;
 
         if (text == null)
         {
@@ -35,7 +44,7 @@ public class DebugHud : MonoBehaviour
         string state = player.Sliding ? "Sliding" : player.Grounded ? "On ground" : "In air";
         string blink = player.BlinkReady ? "ready" : "used";
 
-        GUI.Label(new Rect(12, 8, width, 24), "PATCH 03  |  A/D move   Space jump   Shift/K dash   J/click attack   R restart");
+        GUI.Label(new Rect(12, 8, width, 24), "PATCH 04  |  A/D move   Space jump   Shift/K dash   J/click attack   R restart   F1/Tab habits");
         GUI.Label(new Rect(12, 30, width, 24), "State: " + state + "   Blink: " + blink + "   Deaths: " + flow.Deaths);
 
         for (int i = 0; i < GameConfig.MaxHealth; i++)
@@ -43,6 +52,8 @@ public class DebugHud : MonoBehaviour
             Fill(new Rect(12 + i * 26, 58, 20, 20),
                  i < health.Current ? new Color(0.95f, 0.25f, 0.35f) : new Color(0.3f, 0.3f, 0.35f));
         }
+
+        if (showPanel) DrawPanel(width);
 
         if (flow.Banner != null)
         {
@@ -56,6 +67,47 @@ public class DebugHud : MonoBehaviour
         GUI.Label(new Rect(0, 190, width, 70), "YOU DIED", title);
         var centered = new GUIStyle(text) { alignment = TextAnchor.MiddleCenter };
         GUI.Label(new Rect(0, 265, width, 28), flow.DeathCause + "   Deaths: " + flow.Deaths, centered);
+    }
+
+    void DrawPanel(float width)
+    {
+        const float panelWidth = 330f;
+        float x = width - panelWidth - 10f;
+        Fill(new Rect(x, 56, panelWidth, 420), new Color(0f, 0f, 0f, 0.8f));
+
+        float y = 62f;
+        void Line(string content)
+        {
+            GUI.Label(new Rect(x + 10, y, panelWidth - 20, 24), content, text);
+            y += 20f;
+        }
+
+        Line("LAST CHOICE AT EACH OBSTACLE");
+        foreach (var obstacle in tracker.Obstacles)
+        {
+            string last = "-";
+            foreach (var record in tracker.Records)
+            {
+                if (record.Obstacle == obstacle)
+                    last = record.Choice + (record.Success ? "" : " (died)");
+            }
+            Line(obstacle.Name + ":  " + last);
+        }
+
+        y += 8f;
+        Line("CHOSEN / OFFERED");
+        foreach (var trait in HabitTracker.Traits)
+        {
+            tracker.Count(trait, out int chosen, out int offered);
+            Line(trait + ":  " + chosen + " / " + offered);
+        }
+
+        y += 8f;
+        Line("Jumps " + tracker.Jumps + "  Slides " + tracker.Slides + "  Blinks " + tracker.Blinks);
+        Line("Swings " + tracker.Swings + "  Idle " + Mathf.RoundToInt(tracker.IdleSeconds) + " s");
+        Line(tracker.TryGetTopHabit(out var habit, out int c, out int o)
+            ? "TOP HABIT: " + habit + " (" + c + " of " + o + ")"
+            : "TOP HABIT: not enough data");
     }
 
     static void Fill(Rect area, Color color)

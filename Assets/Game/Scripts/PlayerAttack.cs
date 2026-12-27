@@ -8,6 +8,8 @@ public class PlayerAttack : MonoBehaviour
     float nextAttackTime;
     float hideAt;
 
+    public int SwingCount { get; private set; }
+
     public void Init(PlayerController controller)
     {
         player = controller;
@@ -26,6 +28,7 @@ public class PlayerAttack : MonoBehaviour
 
     void Swing()
     {
+        SwingCount++;
         nextAttackTime = Time.time + GameConfig.AttackCooldown;
         hideAt = Time.time + GameConfig.AttackShowTime;
 

@@ -50,6 +50,10 @@ public static class GameConfig
     public const float FerrySpeed = 2.8f;
     public const float FerryPause = 0.7f;
 
+    // Habits: act only after enough samples and a clear majority
+    public const int HabitMinSamples = 3;
+    public const float HabitShare = 0.5f;
+
     public const float FallResetY = -7f;
     public const float CameraSize = 6f;
 }

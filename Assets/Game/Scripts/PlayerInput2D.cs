@@ -8,6 +8,7 @@ public struct PlayerInput2D
     public bool JumpHeld;
     public bool DashPressed;
     public bool AttackPressed;
+    public bool PanelPressed;
     public bool ResetPressed;
 
     public static PlayerInput2D Read()
@@ -26,6 +27,7 @@ public struct PlayerInput2D
             input.DashPressed = keys.leftShiftKey.wasPressedThisFrame || keys.kKey.wasPressedThisFrame;
             input.ResetPressed = keys.rKey.wasPressedThisFrame;
             input.AttackPressed = keys.jKey.wasPressedThisFrame;
+            input.PanelPressed = keys.f1Key.wasPressedThisFrame || keys.tabKey.wasPressedThisFrame;
         }
 
         var mouse = Mouse.current;

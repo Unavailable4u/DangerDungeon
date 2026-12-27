@@ -16,9 +16,12 @@ public static class Bootstrap
         var flow = root.gameObject.AddComponent<GameFlow>();
         var health = player.gameObject.AddComponent<PlayerHealth>();
         health.Init(player, flow);
-        player.gameObject.AddComponent<PlayerAttack>().Init(player);
-        flow.Init(player, health);
-        Dungeon.Build(root, flow);
+        var attack = player.gameObject.AddComponent<PlayerAttack>();
+        attack.Init(player);
+        var tracker = root.gameObject.AddComponent<HabitTracker>();
+        tracker.Init(player, attack);
+        flow.Init(player, health, tracker);
+        Dungeon.Build(root, flow, tracker);
 
         var camera = Camera.main;
         if (camera == null)
@@ -27,6 +30,6 @@ public static class Bootstrap
             return;
         }
         camera.gameObject.AddComponent<CameraFollow>().Init(camera, player.transform);
-        root.gameObject.AddComponent<DebugHud>().Init(player, health, flow);
+        root.gameObject.AddComponent<DebugHud>().Init(player, health, flow, tracker);
     }
 }

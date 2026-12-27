@@ -7,6 +7,7 @@ public class GameFlow : MonoBehaviour
     readonly List<IResettable> resettables = new List<IResettable>();
     PlayerController player;
     PlayerHealth health;
+    HabitTracker tracker;
     float diedAt;
     float startedAt;
     float bannerUntil;
@@ -19,10 +20,12 @@ public class GameFlow : MonoBehaviour
 
     string bannerText;
 
-    public void Init(PlayerController controller, PlayerHealth playerHealth)
+    public void Init(PlayerController controller, PlayerHealth playerHealth, HabitTracker habits)
     {
         player = controller;
         health = playerHealth;
+        tracker = habits;
+        Register(habits);
         startedAt = Time.time;
     }
 
@@ -33,6 +36,7 @@ public class GameFlow : MonoBehaviour
         Deaths++;
         DeathCause = cause;
         diedAt = Time.time;
+        tracker.PlayerDied();
         player.Freeze();
     }
 
@@ -70,6 +74,7 @@ public class GameFlow : MonoBehaviour
         player.SetCheckpoint(new Vector2(Dungeon.GateX, Dungeon.StartPosition.y));
         int seconds = Mathf.RoundToInt(Time.time - startedAt);
         ShowBanner("GATE 1 REACHED   " + seconds + " s, deaths: " + Deaths, 4f);
+        Debug.Log(tracker.Report());
     }
 
     void Restart()
@@ -78,6 +83,7 @@ public class GameFlow : MonoBehaviour
         GateReached = false;
         bannerUntil = 0f;
         startedAt = Time.time;
+        tracker.Clear();
         Respawn(Dungeon.StartPosition);
     }
 
