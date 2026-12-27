@@ -132,7 +132,7 @@ public class Powers : MonoBehaviour
     // What he says when one of his powers gets you
     public string TauntFor(string cause)
     {
-        for (int i = 0; i < reasons.Length; i++)
+        for (int i = 0; i < CurseStrikes.Causes.Length; i++)
         {
             if (cause == CurseStrikes.Causes[i] && reasons[i] != null) return reasons[i] + " So I took this.";
         }

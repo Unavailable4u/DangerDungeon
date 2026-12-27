@@ -106,9 +106,10 @@ public class GameFlow : MonoBehaviour
         Deaths++;
         DeathCause = cause;
         diedAt = Time.time;
+        player.Freeze();        // first, so that an error below cannot make one death repeat
+        Taunt = null;
         Taunt = WriteTaunt();
         tracker.PlayerDied();
-        player.Freeze();
     }
 
     string WriteTaunt()
