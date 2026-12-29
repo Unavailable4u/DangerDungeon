@@ -76,8 +76,8 @@ public static class Segment3
             return;
         }
 
-        AddMonster(root, flow, tracker, 172f, 176f, 170f, 179.5f);
-        AddMonster(root, flow, tracker, 181f, 185f, 179.5f, 189f);
+        AddMonster(root, flow, tracker, 172f, 176f, 170f, 179.5f, MonsterKind.Goblin);
+        AddMonster(root, flow, tracker, 181f, 185f, 179.5f, 189f, MonsterKind.Demon);
 
         if (choice == Choice.Jump)
         {
@@ -133,9 +133,9 @@ public static class Segment3
     }
 
     static void AddMonster(Transform root, GameFlow flow, HabitTracker tracker,
-                           float left, float right, float zoneFrom, float zoneTo)
+                           float left, float right, float zoneFrom, float zoneTo, MonsterKind kind)
     {
-        var monster = Monster.Create(root, left, right);
+        var monster = Monster.Create(root, left, right, kind: kind);
         flow.RegisterSegment(monster);
         Dungeon.Watch(tracker, "Monster", ObstacleKind.Monster, zoneFrom, zoneTo, (left + right) * 0.5f, Number,
                       Choice.Jump, Choice.Slide, Choice.Blink, Choice.Fight).Monster = monster;

@@ -77,7 +77,7 @@ public static class Segment2
             return;
         }
 
-        var monster = Monster.Create(root, 109f, 114f);
+        var monster = Monster.Create(root, 109f, 114f, kind: MonsterKind.Demon);
         flow.RegisterSegment(monster);
         Dungeon.Watch(tracker, "Monster", ObstacleKind.Monster, 106f, 120f, 111.5f, Number,
                       Choice.Jump, Choice.Slide, Choice.Blink, Choice.Fight).Monster = monster;

@@ -39,6 +39,10 @@ public static class Bootstrap
         var follow = camera.gameObject.AddComponent<CameraFollow>();
         follow.Init(camera, player.transform);
 
+        var backdrop = new GameObject("Backdrop");
+        backdrop.transform.SetParent(root, false);
+        backdrop.AddComponent<Backdrop>().Init(camera);
+
         var recorder = root.gameObject.AddComponent<ReplayRecorder>();
         recorder.Init(player);
         var throne = root.gameObject.AddComponent<ThroneScene>();

@@ -5,13 +5,9 @@ public class PlayerController : MonoBehaviour
     // "Ignore Raycast" layer: ground checks and blink skip the player, monsters and spikes
     public const int ActorLayer = 2;
 
-    static readonly Color Normal = new Color(0.95f, 0.85f, 0.45f);
-    static readonly Color NoBlink = new Color(0.7f, 0.5f, 0.35f);
-
     Rigidbody2D body;
     BoxCollider2D box;
-    SpriteRenderer visual;
-    Transform eye;
+    NinjaArt art;
 
     PlayerInput2D input;
     float jumpBufferedUntil = -1f;
@@ -28,6 +24,13 @@ public class PlayerController : MonoBehaviour
     float carriedSpeed;
     float airSince = -1f;
 
+    public static PlayerController Current { get; private set; }     // what monsters look for
+
+    // Domain reload is off, so statics are cleared by hand
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ClearStatics() => Current = null;
+
+    public bool LongSlide { get; set; }     // Iron Boots
     public bool Grounded { get; private set; }
     public bool Sliding { get; private set; }
     public bool BlinkReady => blinksUsed < MaxBlinks;
@@ -47,6 +50,13 @@ public class PlayerController : MonoBehaviour
     public Vector2 Center => body.position;
     public Vector2 Checkpoint => checkpoint;
 
+    // Read by the art, which only draws
+    public bool Visible { get; private set; } = true;
+    public bool Tucked { get; private set; }
+    public float PoseAngle { get; private set; }
+    public float VerticalSpeed => body.linearVelocity.y;
+    public float RunningSpeed => body.linearVelocity.x - carriedSpeed;   // not counting the ferry
+
     public static PlayerController Create(Transform parent, Vector2 position)
     {
         var go = new GameObject("Player") { layer = ActorLayer };
@@ -57,6 +67,7 @@ public class PlayerController : MonoBehaviour
 
     void Awake()
     {
+        Current = this;
         body = gameObject.AddComponent<Rigidbody2D>();
         body.freezeRotation = true;
         body.gravityScale = GameConfig.GravityScale;
@@ -68,12 +79,11 @@ public class PlayerController : MonoBehaviour
         // No friction, so the player never sticks to walls
         box.sharedMaterial = new PhysicsMaterial2D("NoFriction") { friction = 0f, bounciness = 0f };
 
-        visual = Shapes.Rectangle("Body", transform, Vector2.zero, Vector2.one, Normal, 5);
-        eye = Shapes.Rectangle("Eye", transform, Vector2.zero, new Vector2(0.18f, 0.18f),
-                               Color.black, 6).transform;
-
         SetHeight(GameConfig.StandHeight);
         checkpoint = transform.position;
+
+        art = gameObject.AddComponent<NinjaArt>();
+        art.Init(this);
     }
 
     void Update()
@@ -84,9 +94,6 @@ public class PlayerController : MonoBehaviour
         if (input.Move != 0f && !Sliding) facing = input.Move > 0f ? 1 : -1;
         if (input.JumpPressed) jumpBufferedUntil = Time.time + GameConfig.JumpBufferTime;
         if (input.DashPressed && Time.time >= nextDashTime) Dash();
-
-        eye.localPosition = new Vector2(facing * 0.2f, Sliding ? -0.2f : 0.45f);
-        visual.color = BlinkReady ? Normal : NoBlink;
     }
 
     void FixedUpdate()
@@ -104,6 +111,7 @@ public class PlayerController : MonoBehaviour
         if (Sliding)
         {
             velocity.x = facing * GameConfig.SlideSpeed;
+            SlideCut();
         }
         else if (Time.time >= knockbackUntil)
         {
@@ -200,8 +208,9 @@ public class PlayerController : MonoBehaviour
         {
             Sliding = true;
             SlideCount++;
-            slideUntil = Time.time + GameConfig.SlideDuration;
+            slideUntil = Time.time + GameConfig.SlideDuration * (LongSlide ? GameConfig.LongSlide : 1f);
             SetHeight(GameConfig.SlideHeight);
+            SlideCut();
         }
         else
         {
@@ -220,12 +229,10 @@ public class PlayerController : MonoBehaviour
                                     GameConfig.BlinkDistance, Physics2D.DefaultRaycastLayers);
         float distance = hit.collider != null ? hit.distance : GameConfig.BlinkDistance;
 
-        var trail = Shapes.Rectangle("Blink trail", transform.parent, transform.position,
-                                     new Vector2(GameConfig.BodyWidth, GameConfig.StandHeight),
-                                     new Color(0.5f, 0.8f, 1f, 0.45f), 4);
-        Destroy(trail.gameObject, 0.15f);
-
         var target = body.position + direction * distance;
+        art.Blinked(body.position, target);
+        CutThrough(Vector2.Lerp(body.position, target, 0.5f),
+                   new Vector2(distance + GameConfig.BodyWidth + 0.6f, GameConfig.StandHeight), Choice.Blink);
         body.position = target;
         transform.position = target;
         body.linearVelocity = new Vector2(facing * GameConfig.RunSpeed, 0f);
@@ -234,6 +241,20 @@ public class PlayerController : MonoBehaviour
         BlinkCount++;
         blinksUsed++;
         jumpRising = false;
+    }
+
+    void SlideCut() =>
+        CutThrough(body.position + new Vector2(facing * 0.45f, -0.4f), new Vector2(1.4f, GameConfig.SlideHeight),
+                   Choice.Slide);
+
+    // A dash goes through the small ones like a blade
+    void CutThrough(Vector2 center, Vector2 size, Choice way)
+    {
+        foreach (var hit in Physics2D.OverlapBoxAll(center, size, 0f, 1 << ActorLayer))
+        {
+            var monster = hit.GetComponent<Monster>();
+            if (monster != null) monster.Slay(way, facing);
+        }
     }
 
     bool HasHeadroom()
@@ -259,8 +280,6 @@ public class PlayerController : MonoBehaviour
         box.edgeRadius = corner;
         box.size = new Vector2(GameConfig.BodyWidth - corner * 2f, height - corner * 2f);
         box.offset = new Vector2(0f, offset);
-        visual.transform.localScale = new Vector3(GameConfig.BodyWidth, height, 1f);
-        visual.transform.localPosition = new Vector3(0f, offset, 0f);
     }
 
     // ---- Kicks ----
@@ -290,12 +309,8 @@ public class PlayerController : MonoBehaviour
     // Spins the drawing only; a tucked body is a ball
     public void SetPose(float angle, bool tucked)
     {
-        var rotation = Quaternion.Euler(0f, 0f, angle);
-        visual.transform.localRotation = rotation;
-        visual.transform.localScale = tucked
-            ? new Vector3(1.1f, 1.1f, 1f)
-            : new Vector3(GameConfig.BodyWidth, GameConfig.StandHeight, 1f);
-        eye.localPosition = rotation * new Vector3(facing * 0.2f, tucked ? 0.3f : 0.45f, 0f);
+        PoseAngle = angle;
+        Tucked = tucked;
     }
 
     void EndMove()
@@ -341,11 +356,7 @@ public class PlayerController : MonoBehaviour
         jumpBufferedUntil = -1f;
     }
 
-    public void SetVisible(bool visible)
-    {
-        visual.enabled = visible;
-        eye.gameObject.SetActive(visible);
-    }
+    public void SetVisible(bool visible) => Visible = visible;
 
     // Used on death: stop moving and disappear
     public void Freeze()

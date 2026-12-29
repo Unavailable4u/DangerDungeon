@@ -49,11 +49,13 @@ public class DebugHud : MonoBehaviour
         string debug = showPanel ? "   State: " + state + "   Blink: " + blink : "";
         GUI.Label(new Rect(12, 30, width, 24), "Deaths: " + flow.Deaths + "   Rank: " + flow.Rank + debug);
 
+        var tint = GUI.color;
         for (int i = 0; i < health.Max; i++)
         {
-            Fill(new Rect(12 + i * 26, 58, 20, 20),
-                 i < health.Current ? new Color(0.95f, 0.25f, 0.35f) : new Color(0.3f, 0.3f, 0.35f));
+            GUI.color = i < health.Current ? new Color(1f, 0.28f, 0.4f) : new Color(0.28f, 0.28f, 0.38f, 0.85f);
+            GUI.DrawTexture(new Rect(10 + i * 28, 54, 28, 28), ThroneArt.Heart);
         }
+        GUI.color = tint;
 
         // Top right, clear of the boss bar and the banners
         var right = new GUIStyle(text) { fontSize = 13, alignment = TextAnchor.UpperRight };
@@ -81,24 +83,8 @@ public class DebugHud : MonoBehaviour
         GUI.color = new Color(1f, 0.45f, 0.45f);
         GUI.Label(new Rect(width * 0.12f, 280, width * 0.76f, 90), "\"" + flow.Taunt + "\"", taunt);
         GUI.color = previous;
-        DrawBossFace(width * 0.5f, 385f);
-    }
-
-    // The one doing the talking
-    static void DrawBossFace(float x, float y)
-    {
-        var skin = new Color(0.2f, 0.12f, 0.28f);
-        var eye = new Color(1f, 0.25f, 0.25f);
-        var teeth = new Color(0.9f, 0.85f, 0.8f);
-        var gold = new Color(0.85f, 0.7f, 0.3f);
-
-        Fill(new Rect(x - 34f, y - 8f, 14f, 22f), gold);
-        Fill(new Rect(x + 20f, y - 8f, 14f, 22f), gold);
-        Fill(new Rect(x - 30f, y, 60f, 56f), skin);
-        Fill(new Rect(x - 20f, y + 16f, 14f, 8f), eye);
-        Fill(new Rect(x + 6f, y + 16f, 14f, 8f), eye);
-        Fill(new Rect(x - 16f, y + 38f, 30f, 5f), teeth);
-        Fill(new Rect(x + 12f, y + 33f, 6f, 6f), teeth);
+        // The one doing the talking
+        GUI.DrawTexture(new Rect(width * 0.5f - 80f, 376f, 160f, 131f), OrcParts.Portrait);
     }
 
     void DrawPanel(float width)

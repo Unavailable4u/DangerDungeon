@@ -11,7 +11,7 @@ public class Powers : MonoBehaviour
     static readonly string[] BoonText =
     {
         "One more heart.", "Jump once more in the air.", "Blink twice before you land.",
-        "Your slide strikes monsters. Your kicks on him do +1.", "Longer swing. Monsters take double damage."
+        "A longer slide. Your kicks on him do +1.", "Longer swing. Monsters take double damage."
     };
     static readonly string[] CurseNames = { "STORM STEP", "EMBER TRAIL", "SNARE", "BLOOD RAGE" };
     static readonly string[] CurseText =
@@ -153,7 +153,7 @@ public class Powers : MonoBehaviour
         health.Bonus = Has(Boon.Heart) ? 1 : 0;
         player.DoubleJump = Has(Boon.DoubleJump);
         player.MaxBlinks = Has(Boon.TwinBlink) ? 2 : 1;
-        attack.IronBoots = Has(Boon.IronBoots);
+        player.LongSlide = Has(Boon.IronBoots);
         attack.LongBlade = Has(Boon.LongBlade);
         Monster.Enraged = Has(Curse.BloodRage);
         health.Restore();

@@ -19,6 +19,7 @@ public static class GameConfig
     public const float DashCooldown = 0.45f;
     public const float SlideSpeed = 13f;
     public const float SlideDuration = 0.35f;
+    public const float LongSlide = 1.4f;           // Iron Boots: the slide lasts this much longer
     public const float BlinkDistance = 4f;
 
     // Body size in world units
@@ -39,12 +40,22 @@ public static class GameConfig
     public const float AttackShowTime = 0.1f;
     public const float AttackReach = 1.2f;
     public const float AttackHeight = 1.2f;
+    public const float ComboWindow = 0.65f;        // swing again this soon for the next cut of the combo
 
     // Monster
     public const int MonsterHealth = 2;
     public const float MonsterSpeed = 2f;
     public const float MonsterPushBack = 0.6f;
     public const float MonsterStunTime = 0.25f;
+    public const float MonsterSightAhead = 8f;     // how far it sees the way it walks
+    public const float MonsterSightBehind = 2.5f;  // and how close it hears you behind it
+    public const float MonsterNoticeTime = 0.35f;  // pause after spotting you, before it charges
+    public const float MonsterGiveUp = 12f;
+    public const float MonsterLeash = 7f;          // how far past its post it will chase
+    public const float GoblinChaseSpeed = 4.6f;
+    public const float DemonChaseSpeed = 3.8f;
+    public const float SkeletonChaseSpeed = 3.1f;
+    public const float KnightChaseSpeed = 2.6f;
 
     // Ferry (moving platform)
     public const float FerrySpeed = 2.8f;

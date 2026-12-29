@@ -26,12 +26,9 @@ public class CrumblingTile : MonoBehaviour, IResettable
         var body = Shapes.Rectangle("Slab", go.transform, Vector2.zero, size, color);
         var collider = body.gameObject.AddComponent<BoxCollider2D>();
 
-        // The tell: thin cracks, visible if you look
-        var crack = new Color(0.12f, 0.1f, 0.16f);
-        Shapes.Rectangle("Crack", go.transform, new Vector2(-size.x * 0.22f, 0f),
-                         new Vector2(0.06f, size.y * 0.8f), crack, 1);
-        Shapes.Rectangle("Crack", go.transform, new Vector2(size.x * 0.2f, size.y * 0.15f),
-                         new Vector2(0.06f, size.y * 0.6f), crack, 1);
+        // It looks like the real thing; the tell is thin cracks, visible if you look
+        TerrainArt.Dress(body.gameObject, top <= 0.01f ? "false floor" : "false stone", left, right, bottom, top);
+        TerrainArt.Cracks(body.transform.GetChild(0), size.x, size.y);
 
         var tile = go.AddComponent<CrumblingTile>();
         tile.player = player;
@@ -59,6 +56,10 @@ public class CrumblingTile : MonoBehaviour, IResettable
         }
 
         if (Time.time < collapseAt) return;
+        if (solid.enabled)
+        {
+            for (float x = left + 0.4f; x < right; x += 0.9f) Fx.Dust(new Vector2(x, top - 0.3f), 3, 1.6f);
+        }
         solid.enabled = false;
         if (transform.position.y > home.y - 12f)
             transform.position += Vector3.down * (FallSpeed * Time.fixedDeltaTime);

@@ -18,13 +18,8 @@ public class Spikes : MonoBehaviour
         box.isTrigger = true;
         go.AddComponent<Spikes>().touched = touched;
 
-        var red = new Color(0.9f, 0.3f, 0.3f);
-        for (float x = left + 0.25f; x < right; x += 0.5f)
-        {
-            var tooth = Shapes.Rectangle("Tooth", parent, new Vector2(x, ceilingY),
-                                         new Vector2(0.38f, 0.38f), red, -1);
-            tooth.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
-        }
+        for (float x = left + 0.25f; x < right; x += 0.5f) TerrainArt.Tooth(parent, x, ceilingY, true);
+        TerrainArt.Menace(parent, left, right, ceilingY, true);
     }
 
     public static void Create(Transform parent, float left, float right, float floorY)
@@ -38,14 +33,8 @@ public class Spikes : MonoBehaviour
         box.isTrigger = true;
         go.AddComponent<Spikes>();
 
-        // Squares turned 45 degrees and half buried in the floor look like teeth
-        var red = new Color(0.9f, 0.3f, 0.3f);
-        for (float x = left + 0.25f; x < right; x += 0.5f)
-        {
-            var tooth = Shapes.Rectangle("Tooth", parent, new Vector2(x, floorY),
-                                         new Vector2(0.38f, 0.38f), red, -1);
-            tooth.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
-        }
+        for (float x = left + 0.25f; x < right; x += 0.5f) TerrainArt.Tooth(parent, x, floorY, false);
+        TerrainArt.Menace(parent, left, right, floorY, false);
     }
 
     void OnTriggerStay2D(Collider2D other)

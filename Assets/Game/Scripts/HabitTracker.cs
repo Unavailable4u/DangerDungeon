@@ -152,7 +152,8 @@ public class HabitTracker : MonoBehaviour, IResettable
             case ObstacleKind.Tunnel:
                 if (!crossed) return;
                 float top = obstacle.Kind == ObstacleKind.Beam ? 2f : 2.2f;
-                if (obstacle.Monster != null && !obstacle.Monster.Alive) Finish(obstacle, Choice.Fight);
+                if (obstacle.Monster != null && !obstacle.Monster.Alive)
+                    Finish(obstacle, obstacle.Monster.SlainBy ?? Choice.Fight);
                 else if (player.HasBlinked) Finish(obstacle, Choice.Blink);
                 else if (feet >= top) Finish(obstacle, Choice.Jump);
                 else if (player.Sliding) Finish(obstacle, Choice.Slide);
@@ -162,7 +163,8 @@ public class HabitTracker : MonoBehaviour, IResettable
             case ObstacleKind.Monster:
                 if (!obstacle.Monster.Alive)
                 {
-                    Finish(obstacle, Choice.Fight);
+                    // Cut down by a dash still counts as a slide or a blink: that is what he watches
+                    Finish(obstacle, obstacle.Monster.SlainBy ?? Choice.Fight);
                     return;
                 }
                 float gap = x - obstacle.Monster.X;

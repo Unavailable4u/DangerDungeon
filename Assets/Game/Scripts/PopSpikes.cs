@@ -19,22 +19,14 @@ public class PopSpikes : MonoBehaviour, IResettable
         var go = new GameObject("Hidden spikes");
         go.transform.SetParent(parent, false);
 
-        // The tell: small holes in the floor
-        var hole = new Color(0.08f, 0.07f, 0.12f);
-        for (float x = left + 0.25f; x < right; x += 0.5f)
-        {
-            Shapes.Rectangle("Hole", go.transform, new Vector2(x, floorY - 0.08f), new Vector2(0.2f, 0.12f), hole, 1);
-        }
+        // The tell: small slots in the floor
+        for (float x = left + 0.25f; x < right; x += 0.5f) TerrainArt.Slot(go.transform, x, floorY);
 
         var teeth = new GameObject("Teeth");
         teeth.transform.SetParent(go.transform, false);
-        var red = new Color(0.9f, 0.3f, 0.3f);
         for (float x = left + 0.25f; x < right; x += 0.5f)
-        {
-            var tooth = Shapes.Rectangle("Tooth", teeth.transform, new Vector2(x, floorY),
-                                         new Vector2(0.38f, 0.38f), red, -1);
-            tooth.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
-        }
+            TerrainArt.Tooth(teeth.transform, x, floorY, false).sortingOrder = Layer.Spikes + 1;
+        teeth.AddComponent<PopRise>();
         teeth.SetActive(false);
 
         var spikes = go.AddComponent<PopSpikes>();

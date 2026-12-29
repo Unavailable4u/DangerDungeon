@@ -22,7 +22,7 @@ public static class Dungeon
         Watch(tracker, "1 Low beam", ObstacleKind.Beam, 7f, 11.5f, 9.25f, 1, Choice.Jump, Choice.Slide, Choice.Blink);
 
         // 2. Monster: fight, jump over, slide past or blink past
-        var guard = Monster.Create(root, 16f, 21f);
+        var guard = Monster.Create(root, 16f, 21f, kind: MonsterKind.Skeleton);
         flow.Register(guard);
         Watch(tracker, "2 Monster", ObstacleKind.Monster, 14f, 23f, 18.5f, 1,
               Choice.Jump, Choice.Slide, Choice.Blink, Choice.Fight).Monster = guard;
@@ -42,7 +42,7 @@ public static class Dungeon
 
         // 5. Guarded tunnel: slide through, walk over the top, or fight
         Block(root, "Tunnel roof", 52f, 57f, 1.4f, 2.4f, Ledge);
-        var sentry = Monster.Create(root, 52.5f, 56.5f);
+        var sentry = Monster.Create(root, 52.5f, 56.5f, kind: MonsterKind.Goblin);
         flow.Register(sentry);
         Watch(tracker, "5 Tunnel", ObstacleKind.Tunnel, 50f, 58f, 54.5f, 1,
               Choice.Jump, Choice.Slide, Choice.Blink, Choice.Fight).Monster = sentry;
@@ -56,10 +56,7 @@ public static class Dungeon
 
     public static void Gate(Transform root, float x)
     {
-        var gold = new Color(0.85f, 0.7f, 0.3f);
-        Shapes.Rectangle("Gate post left", root, new Vector2(x - 1.2f, 1.75f), new Vector2(0.4f, 3.5f), gold, -2);
-        Shapes.Rectangle("Gate post right", root, new Vector2(x + 1.2f, 1.75f), new Vector2(0.4f, 3.5f), gold, -2);
-        Shapes.Rectangle("Gate top", root, new Vector2(x, 3.75f), new Vector2(3.2f, 0.5f), gold, -2);
+        TerrainArt.Gate(root, x);
     }
 
     public static Obstacle Watch(HabitTracker tracker, string name, ObstacleKind kind,
@@ -81,6 +78,7 @@ public static class Dungeon
         var size = new Vector2(right - left, top - bottom);
         var block = Shapes.Rectangle(name, root, position, size, color);
         block.gameObject.AddComponent<BoxCollider2D>(); // picks up its size from the sprite
+        TerrainArt.Dress(block.gameObject, name, left, right, bottom, top);
         return block.gameObject;
     }
 }

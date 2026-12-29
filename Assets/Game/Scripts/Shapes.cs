@@ -1,6 +1,7 @@
 using UnityEngine;
 
-// Plain coloured rectangles, used until real art arrives.
+// Plain rectangles. They give levels and attacks their exact size; the art in Art/ is painted over
+// them or replaces their picture.
 public static class Shapes
 {
     static Sprite square;

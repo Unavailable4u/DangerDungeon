@@ -75,7 +75,7 @@ public class CurseStrikes : MonoBehaviour, IResettable
             float age = Time.time - mark.Born;
             bool striking = age >= GameConfig.CurseWarnTime;
             var color = Colors[(int)mark.Curse];
-            color.a = striking ? 0.9f : (int)(age * 12f) % 2 == 0 ? 0.4f : 0.15f;
+            color.a = striking ? 1f : (int)(age * 12f) % 2 == 0 ? 0.65f : 0.3f;
             mark.Sprite.color = color;
 
             if (striking && player.Touches(mark.Sprite))
@@ -96,7 +96,9 @@ public class CurseStrikes : MonoBehaviour, IResettable
         if (!powers.Has(curse) || Time.time < nextAt[index]) return;
         nextAt[index] = Time.time + GameConfig.CurseCooldown;
 
-        var sprite = Shapes.Rectangle("Curse", transform, center, size, Color.clear, 6);
+        var sprite = Shapes.Rectangle("Curse", transform, center, size, Color.clear, Layer.Effect);
+        sprite.sprite = curse == Curse.StormStep ? HazardArt.Bolt
+                      : curse == Curse.EmberTrail ? HazardArt.Fire : HazardArt.Snare;
         marks.Add(new Mark { Sprite = sprite, Born = Time.time, Curse = curse });
     }
 }

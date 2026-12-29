@@ -42,9 +42,15 @@ public class StartScreen : MonoBehaviour
         }
 
         var previous = GUI.color;
-        GUI.color = new Color(0.04f, 0.03f, 0.08f, 0.93f);
+        // Thin enough for the moonlit woods to show behind the words
+        GUI.color = new Color(0.02f, 0.02f, 0.07f, 0.5f);
         GUI.DrawTexture(new Rect(0f, 0f, width, reference), Texture2D.whiteTexture);
+        GUI.color = new Color(0.02f, 0.02f, 0.07f, 0.55f);
+        GUI.DrawTexture(new Rect(width * 0.5f - 260f, 236f, 520f, 120f), Texture2D.whiteTexture);
+        GUI.DrawTexture(new Rect(width * 0.5f - 200f, 396f, 400f, 38f), Texture2D.whiteTexture);
 
+        GUI.color = new Color(0f, 0f, 0f, 0.75f);
+        GUI.Label(new Rect(3f, 93f, width, 70f), "DANGER DUNGEON", title);
         GUI.color = new Color(1f, 0.85f, 0.45f);
         GUI.Label(new Rect(0f, 90f, width, 70f), "DANGER DUNGEON", title);
         GUI.color = new Color(1f, 0.45f, 0.45f);

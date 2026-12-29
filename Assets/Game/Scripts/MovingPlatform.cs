@@ -25,6 +25,7 @@ public class MovingPlatform : MonoBehaviour, IResettable
         rigidbody.bodyType = RigidbodyType2D.Kinematic;
         rigidbody.interpolation = RigidbodyInterpolation2D.Interpolate;
         go.AddComponent<BoxCollider2D>();
+        TerrainArt.Ferry(go.transform, width, Height);
 
         var platform = go.AddComponent<MovingPlatform>();
         platform.body = rigidbody;

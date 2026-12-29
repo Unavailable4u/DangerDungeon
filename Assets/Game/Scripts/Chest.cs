@@ -3,12 +3,9 @@ using UnityEngine;
 // Hit it to open it. Restores health.
 public class Chest : MonoBehaviour, IHittable, IResettable
 {
-    static readonly Color Closed = new Color(0.75f, 0.5f, 0.2f);
-    static readonly Color Open = new Color(0.35f, 0.25f, 0.15f);
-
     GameFlow flow;
     SpriteRenderer box;
-    SpriteRenderer latch;
+    SpriteRenderer glow;
 
     public bool Opened { get; private set; }
 
@@ -24,9 +21,10 @@ public class Chest : MonoBehaviour, IHittable, IResettable
 
         var chest = go.AddComponent<Chest>();
         chest.flow = gameFlow;
-        chest.box = Shapes.Rectangle("Box", go.transform, Vector2.zero, new Vector2(1f, 0.8f), Closed, 2);
-        chest.latch = Shapes.Rectangle("Lock", go.transform, new Vector2(0f, 0.1f),
-                                       new Vector2(0.2f, 0.25f), new Color(1f, 0.9f, 0.4f), 3);
+        chest.glow = Art.Scaled(go.transform, "Glow", Fx.Dot, Vector2.zero, new Vector2(2.4f, 1.9f),
+                                Art.Fade(Palette.Gold, 0.5f), Layer.Chest);
+        chest.glow.gameObject.AddComponent<Flicker>().Speed = 3f;
+        chest.box = Art.Add(go.transform, "Box", TerrainArt.Chest(false), Vector2.zero, Layer.Chest + 1);
         return chest;
     }
 
@@ -34,15 +32,16 @@ public class Chest : MonoBehaviour, IHittable, IResettable
     {
         if (Opened) return;
         Opened = true;
-        box.color = Open;
-        latch.enabled = false;
+        box.sprite = TerrainArt.Chest(true);
+        glow.enabled = false;
+        Fx.Burst(transform.position, Palette.Gold, 22, 6f);
         flow.OpenedChest();
     }
 
     public void ResetState()
     {
         Opened = false;
-        box.color = Closed;
-        latch.enabled = true;
+        box.sprite = TerrainArt.Chest(false);
+        glow.enabled = true;
     }
 }

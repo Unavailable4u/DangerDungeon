@@ -16,10 +16,7 @@ public class ThroneScene : MonoBehaviour
     Camera view;
     CameraFollow follow;
     Transform room;
-    Transform arm;
-    SpriteRenderer smirk;
-    SpriteRenderer eyeLeft;
-    SpriteRenderer eyeRight;
+    BossArt lord;               // the orc on his throne
     SpriteRenderer ghost;
     SpriteRenderer ghostTrail;
     SpriteRenderer monster;
@@ -72,9 +69,8 @@ public class ThroneScene : MonoBehaviour
         sceneStart = Time.time;
         returnTo = view.transform.position;
 
-        arm.localRotation = Quaternion.Euler(0f, 0f, -35f);
-        smirk.enabled = false;
-        SetEyes(new Color(1f, 0.25f, 0.25f));
+        lord.Show(BossMove.Sit);
+        lord.EyeColor = new Color(1f, 0.3f, 0.15f);
         HideSparks();
         Enter(Phase.FadeIn);
     }
@@ -128,14 +124,13 @@ public class ThroneScene : MonoBehaviour
                 break;
 
             case Phase.Cast:
-                smirk.enabled = true;
-                SetEyes(SparkColor);
-                arm.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(-35f, 35f, t / 0.35f));
+                lord.Show(BossMove.SitCast);
+                lord.EyeColor = SparkColor;
                 if (t >= (words() != null ? 1.8f : 0.7f)) Enter(Phase.Throw);   // time to read
                 break;
 
             case Phase.Throw:
-                Vector2 hand = Room + new Vector2(-4f, 0.4f);
+                Vector2 hand = Room + new Vector2(-4.6f, 1.2f);
                 MoveSpark(Vector2.Lerp(hand, Room + new Vector2(13f, 3f), t / 0.45f));
                 if (t < 0.45f) return;
                 HideSparks();
@@ -167,9 +162,9 @@ public class ThroneScene : MonoBehaviour
         int arrived = Mathf.Min((int)((t + 0.05f) / perTarget), targets.Length);
         while (bursts.Count < arrived)
         {
-            var burst = Shapes.Rectangle("Burst", transform, targets[bursts.Count], new Vector2(1.2f, 1.2f),
-                                         new Color(SparkColor.r, SparkColor.g, SparkColor.b, 0.7f), 8);
-            burst.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            var burst = Art.Scaled(transform, "Burst", Fx.RingShape, targets[bursts.Count], new Vector2(1.2f, 1.2f),
+                                   new Color(SparkColor.r, SparkColor.g, SparkColor.b, 0.9f), Layer.Effect + 4);
+            Fx.Burst(targets[bursts.Count], SparkColor, 24, 9f);
             bursts.Add(burst.gameObject);
             Destroy(burst.gameObject, 0.3f);
         }
@@ -220,16 +215,19 @@ public class ThroneScene : MonoBehaviour
 
             var bounds = hit.bounds;
             var color = spikes ? new Color(0.9f, 0.3f, 0.3f) : new Color(0.5f, 0.45f, 0.65f);
+            blocks[used].sprite = spikes ? ThroneArt.ImageSpikes : ThroneArt.ImageBlock;
             if (Place(blocks[used], bounds.min, bounds.max, min, max, focus, scale, color)) used++;
         }
         for (int i = used; i < blocks.Count; i++) blocks[i].enabled = false;
 
-        float height = frame.Sliding ? GameConfig.SlideHeight : GameConfig.StandHeight;
-        float feet = frame.Position.y - GameConfig.StandHeight * 0.5f;
-        var half = new Vector2(GameConfig.BodyWidth * 0.5f, 0f);
-        var bottomLeft = new Vector2(frame.Position.x, feet) - half;
-        var topRight = new Vector2(frame.Position.x, feet + height) + half;
-        Place(ghost, bottomLeft, topRight, min, max, focus, scale, new Color(1f, 0.9f, 0.5f));
+        bool sameClip = lastFrame >= 0 && lastFrame < index && frames[lastFrame].Clip == frame.Clip;
+        if (sameClip)
+        {
+            float moved = frame.Position.x - frames[lastFrame].Position.x;
+            if (Mathf.Abs(moved) > 0.02f) ghost.flipX = moved < 0f;
+        }
+        ghost.sprite = NinjaArt.Echo(frame.Sliding);
+        Reflect(ghost, frame.Position, min, max, focus, scale, new Color(1f, 0.9f, 0.5f));
 
         monster.enabled = false;
         if (frame.HasMonster)
@@ -239,16 +237,27 @@ public class ThroneScene : MonoBehaviour
         }
 
         // A jump in position means a blink: leave an afterimage
-        bool sameClip = lastFrame >= 0 && lastFrame < index && frames[lastFrame].Clip == frame.Clip;
         if (sameClip && Vector2.Distance(frames[lastFrame].Position, frame.Position) > 2f)
         {
-            var before = frames[lastFrame].Position;
-            Place(ghostTrail, before - new Vector2(0.4f, 0.8f), before + new Vector2(0.4f, 0.8f),
-                  min, max, focus, scale, new Color(0.5f, 0.8f, 1f, 0.5f));
+            ghostTrail.sprite = NinjaArt.Echo(false);
+            ghostTrail.flipX = ghost.flipX;
+            Reflect(ghostTrail, frames[lastFrame].Position, min, max, focus, scale, new Color(0.5f, 0.8f, 1f, 0.5f));
             trailUntil = Time.time + 0.25f;
         }
         if (Time.time > trailUntil) ghostTrail.enabled = false;
         lastFrame = index;
+    }
+
+    // Stands the player's outline where the player was, if that is inside the mirror
+    static void Reflect(SpriteRenderer sprite, Vector2 position, Vector2 min, Vector2 max, Vector2 focus,
+                        float scale, Color color)
+    {
+        var feet = position + Vector2.down * (GameConfig.StandHeight * 0.5f);
+        sprite.enabled = feet.x > min.x + 0.6f && feet.x < max.x - 0.6f && feet.y >= min.y - 0.1f
+                         && feet.y + GameConfig.StandHeight < max.y;
+        sprite.transform.position = MirrorCenter + (feet - focus) * scale;
+        sprite.transform.localScale = new Vector3(scale * 1.15f, scale * 1.15f, 1f);
+        sprite.color = color;
     }
 
     // Draws a world rectangle inside the mirror, cut off at the mirror's edges
@@ -277,63 +286,39 @@ public class ThroneScene : MonoBehaviour
         room = new GameObject("Throne room").transform;
         room.SetParent(transform, false);
 
-        var dark = new Color(0.16f, 0.1f, 0.22f);
-        var gold = new Color(0.85f, 0.7f, 0.3f);
+        ThroneArt.Set(room, Room);
 
-        Part("Floor", 0f, -5f, 30f, 2f, new Color(0.2f, 0.18f, 0.27f), 0);
-        Part("Step", -6f, -3.6f, 5f, 0.8f, new Color(0.3f, 0.27f, 0.38f), 1);
-        Part("Throne back", -6f, -0.4f, 3.2f, 5.6f, new Color(0.35f, 0.1f, 0.14f), 1);
-        Part("Throne seat", -6f, -2.4f, 3.8f, 0.7f, gold, 2);
-        Part("Body", -6f, -1.1f, 1.8f, 2.2f, dark, 3);
-        Part("Head", -6f, 0.7f, 1.3f, 1.2f, dark, 4);
-        Tilted("Horn", -6.65f, 1.45f, 0.45f, 0.45f, 45f, gold, 3);
-        Tilted("Horn", -5.35f, 1.45f, 0.45f, 0.45f, 45f, gold, 3);
-        eyeLeft = Part("Eye", -6.28f, 0.82f, 0.24f, 0.14f, Color.white, 5);
-        eyeRight = Part("Eye", -5.72f, 0.82f, 0.24f, 0.14f, Color.white, 5);
-        Part("Mouth", -6f, 0.35f, 0.6f, 0.09f, new Color(0.9f, 0.85f, 0.8f), 5);
-        smirk = Tilted("Smirk", -5.62f, 0.42f, 0.28f, 0.09f, 35f, new Color(0.9f, 0.85f, 0.8f), 5);
+        var seat = new GameObject("Lord");
+        seat.transform.SetParent(room, false);
+        seat.transform.localPosition = Room + new Vector2(-6.25f, -3.2f);
+        lord = seat.AddComponent<BossArt>();
+        lord.Seated = true;
+        lord.Facing = 1;
+        lord.Init();
 
-        arm = new GameObject("Arm").transform;
-        arm.SetParent(room, false);
-        arm.localPosition = Room + new Vector2(-5.2f, -0.5f);
-        Shapes.Rectangle("Forearm", arm, new Vector2(0.7f, 0f), new Vector2(1.4f, 0.35f), dark, 6);
-
-        Part("Mirror frame", 3f, 0.2f, MirrorSize.x + 0.6f, MirrorSize.y + 0.6f, gold, 0);
-        Part("Mirror glass", 3f, 0.2f, MirrorSize.x, MirrorSize.y, new Color(0.1f, 0.08f, 0.2f), 1);
-
-        for (int i = 0; i < 32; i++) blocks.Add(Part("Image", 3f, 0.2f, 1f, 1f, Color.white, 2));
-        monster = Part("Image monster", 3f, 0.2f, 1f, 1f, Color.white, 3);
-        ghostTrail = Part("Image trail", 3f, 0.2f, 1f, 1f, Color.white, 3);
-        ghost = Part("Image player", 3f, 0.2f, 1f, 1f, Color.white, 4);
+        // Order 2 to 4: inside the frame and under the shine on the glass
+        for (int i = 0; i < 32; i++) blocks.Add(Picture("Image", ThroneArt.ImageBlock, 2));
+        monster = Picture("Image monster", ThroneArt.ImageDemon, 3);
+        ghostTrail = Picture("Image trail", NinjaArt.Echo(false), 3);
+        ghost = Picture("Image player", NinjaArt.Echo(false), 4);
 
         for (int i = 0; i < 7; i++)
         {
-            float size = 0.55f - i * 0.06f;
-            var spark = Shapes.Rectangle("Spark", transform, Vector2.zero, new Vector2(size, size),
-                                         new Color(SparkColor.r, SparkColor.g, SparkColor.b, 1f - i * 0.12f), 9);
-            spark.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            float size = 1.25f - i * 0.14f;
+            var spark = Art.Scaled(transform, "Spark", Fx.Dot, Vector2.zero, new Vector2(size, size),
+                                   new Color(SparkColor.r, SparkColor.g, SparkColor.b, 1f - i * 0.11f),
+                                   Layer.Effect + 5);
+            if (i == 0) spark.color = Color.white;
             spark.enabled = false;
             sparks.Add(spark);
         }
     }
 
-    SpriteRenderer Part(string name, float x, float y, float width, float height, Color color, int order)
+    SpriteRenderer Picture(string name, Sprite sprite, int order)
     {
-        return Shapes.Rectangle(name, room, Room + new Vector2(x, y), new Vector2(width, height), color, order);
-    }
-
-    SpriteRenderer Tilted(string name, float x, float y, float width, float height, float angle,
-                          Color color, int order)
-    {
-        var part = Part(name, x, y, width, height, color, order);
-        part.transform.localRotation = Quaternion.Euler(0f, 0f, angle);
-        return part;
-    }
-
-    void SetEyes(Color color)
-    {
-        eyeLeft.color = color;
-        eyeRight.color = color;
+        var picture = ThroneArt.Put(room, name, sprite, Room + new Vector2(3f, 0.2f), order);
+        picture.enabled = false;
+        return picture;
     }
 
     // The first piece leads, the rest trail behind it

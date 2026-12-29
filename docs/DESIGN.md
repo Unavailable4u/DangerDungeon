@@ -16,8 +16,8 @@ and mocks you for it.
 |---|---|
 | Run | Left and right |
 | Jump | Forgiving: short grace time after leaving a ledge, early presses are remembered |
-| Dash | One button. On the ground it is a low **slide**. In the air it is a short **blink** |
-| Attack | Short melee swing |
+| Dash | One button. On the ground it is a low **slide**. In the air it is a short **blink**. Either one cuts down any small enemy it passes through |
+| Attack | Short melee swing. Quick swings chain into a three-cut combo (looks only) |
 
 ## A level
 `Segment 1 -> Gate -> Segment 2 -> Gate -> Segment 3 -> Gate -> Boss`
@@ -32,10 +32,22 @@ and mocks you for it.
 | Obstacle | Ways through | What it tells us |
 |---|---|---|
 | Spike pit | Jump / blink / wait for the moving platform | Jumper, shortcut taker, cautious |
-| Blocking monster | Fight / jump over / slide past | Aggressive, avoider, slider |
+| Blocking monster | Fight / jump over / dash through | Aggressive, avoider, slider or blinker |
 | Loot chest beside the path | Open it / walk on | Greedy or focused |
 
 All routes must be similarly tempting, or everyone picks the same one and we learn nothing.
+A monster cut down by a dash still counts as a slide or blink, not a fight.
+
+## Small enemies
+| Enemy | Character |
+|---|---|
+| Goblin cutthroat | The fastest |
+| Shadow demon | In between |
+| Skeleton swordsman | Slow and steady |
+| Armoured knight | Slowest, takes more hits |
+
+They pace their post until they see you, flash a "!", pause a moment, then come straight at you.
+They do not walk off ledges or through walls.
 
 ## Counters
 | Habit | Dungeon or boss answers with | Player's way out |
@@ -55,7 +67,8 @@ All routes must be similarly tempting, or everyone picks the same one and we lea
 5. Taunts state only things the player really did.
 
 ## The boss
-The boss is the Dungeon Master: the face of the AI.
+The boss is the Dungeon Master: the face of the AI. He is an orc warlord with a two-bladed axe,
+seen from the side like everything else.
 
 - **At a gate (3-4 s, skippable):** he sits on his throne, watches a replay of your
   last segment in a magic mirror, smirks, and throws a spark that reshapes the next segment.
@@ -73,7 +86,9 @@ The boss is the Dungeon Master: the face of the AI.
 
 - A jump is a kick only when you are close and facing him. Facing away, it is a plain jump.
 - He guards one spot at a time, 70% of the time the one you use most. A blocked kick does nothing.
-- His attacks warn first: shockwave (jump), blade (slide), magic bolt (move or blink).
+- His attacks warn first, each with its own wind-up: overhead slam and shockwave (jump), axe drawn
+  back for a sweep (slide), thrown axe (move or blink), and, if you crowd him, a chop (get back).
+- Your sword only rings off his armour. Kicks are what hurt him.
 - Below half health his warnings and rests get shorter.
 
 ## Deaths and power

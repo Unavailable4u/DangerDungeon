@@ -6,8 +6,11 @@ A 2D side-view dungeon game in which the boss watches how you play, rebuilds the
 path ahead to counter your habits, and taunts you about them. Made in Unity
 `6000.7.1f1` (URP 2D) for the web, for the Respawn Hackathon (AI in Play track).
 
-Status: patch 11. Three segments that keep adapting, then a fight with the boss, powers for
+Status: patch 12. Three segments that keep adapting, then a fight with the boss, powers for
 both sides and a rank, with an AI Dungeon Master that picks the traps and writes the taunts.
+
+All art is drawn by code when Play starts (`Assets/Game/Scripts/Art/`), so there are no image
+files and nothing third-party.
 
 - [Game design](docs/DESIGN.md): what we are building
 - [Patch roadmap](docs/PATCHES.md): the order we build it in, and how to apply and test each patch
